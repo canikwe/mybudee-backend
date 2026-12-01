@@ -108,16 +108,18 @@ RSpec.describe 'Reminders API', type: :request do
       expect(json).to eq('message' => 'Please log in')
     end
 
-    # `render json: ReminderSerializer.new(reminder)` fails under
-    # active_model_serializers 0.10.14, as in the contacts controller.
-    it 'RULE-026: saves the reminder, then raises while rendering it (a 500 in production)', :legacy_defect do
-      expect do
-        post '/api/v1/reminders', params: params, headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError, /model_name/).and change(Reminder, :count).by(1)
+    it 'RULE-026: creates the reminder and responds 202 with it, including its computed fields' do
+      travel_to(Date.new(2026, 11, 22)) do
+        expect { post '/api/v1/reminders', params: params, headers: auth_headers(user), as: :json }.to change(Reminder, :count).by(1)
+      end
 
-      expect(Reminder.last).to have_attributes(msg: 'call', contact_id: contact.id, period: 'weekly', priority: 1)
+      expect(response).to have_http_status(:accepted)
+      expect_shape(json, reminder_shape)
+      expect(json).to include('msg' => 'call', 'contact_id' => contact.id, 'match' => true, 'expired' => false,
+                              'contact_name' => 'Ada Lovelace')
     end
 
+    # The unsaved reminder has no contact, so rendering contact_name raises.
     it 'RULE-026: saves nothing and raises when the contact is unknown (a 500 in production)', :legacy_defect do
       expect do
         post '/api/v1/reminders', params: { reminder: params[:reminder].merge(contact_id: 0) }, headers: auth_headers(user), as: :json

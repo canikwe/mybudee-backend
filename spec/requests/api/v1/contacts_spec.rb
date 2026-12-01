@@ -13,25 +13,25 @@ RSpec.describe 'Contacts API', type: :request do
       expect(json).to eq('message' => 'Please log in')
     end
 
-    # `render json: ContactSerializer.new(contact)` fails under
-    # active_model_serializers 0.10.14 (in the lockfile since 2023-11-30), so a
-    # successful create saves the contact and then errors while rendering.
-    it 'RULE-025: saves the contact, then raises while rendering it (a 500 in production)', :legacy_defect do
+    it 'RULE-025: creates the contact and responds 200 with it' do
       expect do
         post '/api/v1/contacts',
-             params: { contact: { first_name: 'Bo', last_name: 'Diddley', kind: 'Friend', user_id: user.id } },
+             params: { contact: { first_name: 'Bo', last_name: 'Diddley', kind: 'Friend', details: 'Met at work', user_id: user.id } },
              headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError, /model_name/).and change(Contact, :count).by(1)
+      end.to change(Contact, :count).by(1)
 
-      expect(Contact.last).to have_attributes(first_name: 'Bo', last_name: 'Diddley', kind: 'Friend', user_id: user.id)
+      expect(response).to have_http_status(:ok)
+      expect_shape(json, contact_shape)
+      expect(json).to include('name' => 'Bo Diddley', 'friend_id' => user.id, 'kind' => 'Friend', 'encounters' => [])
     end
 
-    it 'RULE-025: ignores fields that are not columns, such as avatar', :legacy_defect do
-      expect do
-        post '/api/v1/contacts',
-             params: { contact: { first_name: 'Bo', user_id: user.id, avatar: 'https://example.com/a.png' } },
-             headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError, /model_name/).and change(Contact, :count).by(1)
+    it 'RULE-025: ignores fields that are not columns, such as avatar' do
+      post '/api/v1/contacts',
+           params: { contact: { first_name: 'Bo', user_id: user.id, avatar: 'https://example.com/a.png' } },
+           headers: auth_headers(user), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json).not_to have_key('avatar')
     end
 
     it 'RULE-025: saves nothing and still responds 200 with a message when user_id is unknown', :legacy_defect do
@@ -43,14 +43,13 @@ RSpec.describe 'Contacts API', type: :request do
       expect(json).to eq('message' => "Ooop, dat ain't it")
     end
 
-    it 'RULE-025, RULE-045: saves a contact for whichever user_id the client sends', :legacy_defect do
+    it 'RULE-025, RULE-045: creates a contact for whichever user_id the client sends', :legacy_defect do
       other = create(:user)
 
-      expect do
-        post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: other.id } }, headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError, /model_name/)
+      post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: other.id } }, headers: auth_headers(user), as: :json
 
-      expect(Contact.last.user_id).to eq(other.id)
+      expect(response).to have_http_status(:ok)
+      expect(json['friend_id']).to eq(other.id)
     end
   end
 
@@ -65,21 +64,21 @@ RSpec.describe 'Contacts API', type: :request do
       expect(json).to eq('message' => 'Please log in')
     end
 
-    it 'saves the change, then raises while rendering the contact (a 500 in production)', :legacy_defect do
-      expect do
-        patch "/api/v1/contacts/#{contact.id}", params: { contact: { first_name: 'Al' } }, headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError, /model_name/)
+    it 'updates the contact and responds 200 with it' do
+      patch "/api/v1/contacts/#{contact.id}", params: { contact: { first_name: 'Al' } }, headers: auth_headers(user), as: :json
 
+      expect(response).to have_http_status(:ok)
+      expect_shape(json, contact_shape)
+      expect(json['first_name']).to eq('Al')
       expect(contact.reload.first_name).to eq('Al')
     end
 
     it "RULE-045: updates another user's contact", :legacy_defect do
       theirs = create(:contact, first_name: 'Theirs')
 
-      expect do
-        patch "/api/v1/contacts/#{theirs.id}", params: { contact: { first_name: 'Mine now' } }, headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError, /model_name/)
+      patch "/api/v1/contacts/#{theirs.id}", params: { contact: { first_name: 'Mine now' } }, headers: auth_headers(user), as: :json
 
+      expect(response).to have_http_status(:ok)
       expect(theirs.reload.first_name).to eq('Mine now')
     end
   end
