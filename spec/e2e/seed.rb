@@ -14,7 +14,8 @@ abort 'spec/e2e/seed.rb must not run in production' if Rails.env.production?
 E2E_TODAY = Date.new(2090, 6, 14)
 
 ActiveRecord::Base.transaction do
-  User.where(username: 'e2e-robin').destroy_all
+  # Match the email too, so a renamed E2E user is still cleared.
+  User.where(username: 'e2e-robin').or(User.where(email: 'e2e-robin@example.com')).destroy_all
 
   robin = User.create!(
     first_name: 'Robin',
