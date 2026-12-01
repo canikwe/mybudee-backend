@@ -1,0 +1,94 @@
+# Starts this API, loaded with the fixed E2E data, for another repo's CI.
+#
+# TEMPORARY, for the migration: the frontend's Cypress job uses this so the
+# same flows can prove the Rails upgrade and the Next.js rewrite. How the
+# frontend's CI gets an API long term (a published image, or testing against
+# staging) is tracked in canikwe/mybudee-frontend#66.
+#
+# The calling job must provide a Postgres service and pass its URL.
+#
+#   services:
+#     postgres:
+#       image: postgres:14
+#       ...
+#   steps:
+#     - uses: canikwe/mybudee-backend/.github/actions/start-api@staging
+#       with:
+#         database-url: postgres://postgres:postgres@localhost:5432/mybudee_e2e
+#         rails-master-key: ${{ secrets.RAILS_MASTER_KEY }}
+
+name: Start the myBudee API for E2E tests
+description: Checks out the API, loads the schema and spec/e2e/seed.rb, and starts it in the background.
+
+inputs:
+  ref:
+    description: Branch, tag or commit of canikwe/mybudee-backend to run.
+    default: staging
+  port:
+    description: Port the API listens on.
+    default: "3001"
+  database-url:
+    description: Postgres URL for the E2E database.
+    required: true
+  rails-master-key:
+    description: Key that decrypts config/credentials.yml.enc (the API reads its JWT secret from there).
+    required: true
+
+outputs:
+  url:
+    description: Base URL of the API's v1 routes.
+    value: http://localhost:${{ inputs.port }}/api/v1
+
+runs:
+  using: composite
+  steps:
+    - name: Check out the API
+      uses: actions/checkout@v4
+      with:
+        repository: canikwe/mybudee-backend
+        ref: ${{ inputs.ref }}
+        path: .mybudee-api
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "3.2.2"
+
+    # Gemfile.lock only lists macOS. Add Linux here so the committed lockfile
+    # stays unchanged, as in this repo's own CI.
+    - name: Add Linux platform to the lockfile
+      shell: bash
+      working-directory: .mybudee-api
+      run: bundle lock --add-platform x86_64-linux
+
+    - name: Cache gems
+      uses: actions/cache@v4
+      with:
+        path: .mybudee-api/vendor/bundle
+        key: mybudee-api-gems-${{ runner.os }}-ruby-3.2.2-${{ hashFiles('.mybudee-api/Gemfile.lock') }}
+        restore-keys: mybudee-api-gems-${{ runner.os }}-ruby-3.2.2-
+
+    - name: Install gems, load the schema and E2E data, start the API
+      shell: bash
+      working-directory: .mybudee-api
+      env:
+        RAILS_ENV: test
+        DATABASE_URL: ${{ inputs.database-url }}
+        RAILS_MASTER_KEY: ${{ inputs.rails-master-key }}
+        BUNDLE_PATH: vendor/bundle
+        DISABLE_SPRING: "1"
+      run: |
+        if [ -z "$RAILS_MASTER_KEY" ]; then
+          echo "::error::rails-master-key is empty."
+          exit 1
+        fi
+        bundle install --jobs 4 --retry 3
+        bin/rails db:create db:schema:load
+        bin/rails runner spec/e2e/seed.rb
+        bin/rails server -p "${{ inputs.port }}" -d
+        for i in $(seq 1 30); do
+          curl -s -o /dev/null "http://localhost:${{ inputs.port }}" && exit 0
+          sleep 1
+        done
+        echo "::error::The API did not start on port ${{ inputs.port }}."
+        exit 1
