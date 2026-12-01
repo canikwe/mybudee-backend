@@ -1,0 +1,192 @@
+require 'rails_helper'
+
+# Characterization specs: they record how the reminders routes and the
+# server's "due today" logic behave today, including known defects (tagged
+# legacy_defect). See spec/README.md.
+RSpec.describe 'Reminders API', type: :request do
+  let(:user) { create(:user) }
+  let(:contact) { create(:contact, user: user, first_name: 'Ada', last_name: 'Lovelace') }
+
+  # The server works out "today" itself, so these load the profile on a fixed date.
+  def profile_reminder_on(date, reminder)
+    travel_to(date) { get '/api/v1/profile', headers: auth_headers(user) }
+    json['reminders'].find { |r| r['id'] == reminder.id }
+  end
+
+  describe 'computed fields on a fixed date' do
+    it 'RULE-001: match is true when a weekly reminder lands on today (interval 3, Nov 1 → Nov 22)' do
+      reminder = create(:reminder, contact: contact, start_date: Date.new(2026, 11, 1), interval: 3, period: 'weekly')
+
+      expect(profile_reminder_on(Date.new(2026, 11, 22), reminder)['match']).to be(true)
+    end
+
+    it 'RULE-001: match is false when a weekly reminder skips today (interval 2: Nov 1, 15, 29)' do
+      reminder = create(:reminder, contact: contact, start_date: Date.new(2026, 11, 1), interval: 2, period: 'weekly')
+
+      expect(profile_reminder_on(Date.new(2026, 11, 22), reminder)['match']).to be(false)
+    end
+
+    it 'RULE-001: match is true for a one-off reminder dated today and false for one dated yesterday' do
+      today = create(:reminder, contact: contact, recurring: false, start_date: Date.new(2026, 11, 22), end_date: Date.new(2026, 11, 22))
+      yesterday = create(:reminder, contact: contact, recurring: false, start_date: Date.new(2026, 11, 21), end_date: Date.new(2026, 11, 21))
+
+      travel_to(Date.new(2026, 11, 22)) { get '/api/v1/profile', headers: auth_headers(user) }
+
+      by_id = json['reminders'].index_by { |r| r['id'] }
+      expect(by_id[today.id]['match']).to be(true)
+      expect(by_id[yesterday.id]['match']).to be(false)
+    end
+
+    it 'RULE-001: match is false when the start date is in the future' do
+      reminder = create(:reminder, contact: contact, start_date: Date.new(2026, 12, 1))
+
+      expect(profile_reminder_on(Date.new(2026, 11, 22), reminder)['match']).to be(false)
+    end
+
+    it 'RULE-001: match is false once the end date has passed' do
+      reminder = create(:reminder, contact: contact, start_date: Date.new(2026, 10, 1), end_date: Date.new(2026, 10, 31), period: 'daily')
+
+      expect(profile_reminder_on(Date.new(2026, 11, 22), reminder)['match']).to be(false)
+    end
+
+    it 'expired is true after the end date and false on it; contact_name is the full name' do
+      reminder = create(:reminder, contact: contact, end_date: Date.new(2026, 11, 22))
+
+      expect(profile_reminder_on(Date.new(2026, 11, 22), reminder)).to include('expired' => false, 'contact_name' => 'Ada Lovelace')
+      expect(profile_reminder_on(Date.new(2026, 11, 23), reminder)).to include('expired' => true)
+    end
+  end
+
+  describe 'snooze' do
+    it 'RULE-039: a snooze from an earlier day is cleared in the database when the reminder is next loaded' do
+      reminder = create(:reminder, contact: contact, snoozed: true, current: Date.new(2026, 11, 21))
+
+      profile_reminder_on(Date.new(2026, 11, 22), reminder)
+
+      expect(reminder.reload.snoozed).to be(false)
+    end
+
+    it 'RULE-039: a snooze from today stays' do
+      reminder = create(:reminder, contact: contact, snoozed: true, current: Date.new(2026, 11, 22))
+
+      expect(profile_reminder_on(Date.new(2026, 11, 22), reminder)['snoozed']).to be(true)
+      expect(reminder.reload.snoozed).to be(true)
+    end
+
+    it 'RULE-039: a snooze with no current date never resets' do
+      reminder = create(:reminder, contact: contact, snoozed: true, current: nil)
+
+      profile_reminder_on(Date.new(2026, 11, 22), reminder)
+
+      expect(reminder.reload.snoozed).to be(true)
+    end
+
+    it 'RULE-038: snoozing saves snoozed and current as sent and responds 202' do
+      reminder = create(:reminder, contact: contact)
+
+      travel_to(Date.new(2026, 11, 22)) do
+        patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { snoozed: true, current: '2026-11-22' } },
+                                                  headers: auth_headers(user), as: :json
+      end
+
+      expect(response).to have_http_status(:accepted)
+      expect(json).to include('snoozed' => true, 'current' => '2026-11-22')
+      expect(reminder.reload).to have_attributes(snoozed: true, current: Date.new(2026, 11, 22))
+    end
+  end
+
+  describe 'POST /api/v1/reminders' do
+    let(:params) do
+      { reminder: { msg: 'call', start_date: '2026-11-22', end_date: '2026-12-31', period: 'weekly', interval: 1,
+                    recurring: true, priority: 1, contact_id: contact.id } }
+    end
+
+    it 'RULE-018: responds 401 without a token' do
+      post '/api/v1/reminders', params: params, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(json).to eq('message' => 'Please log in')
+    end
+
+    # `render json: ReminderSerializer.new(reminder)` fails under
+    # active_model_serializers 0.10.14, as in the contacts controller.
+    it 'RULE-026: saves the reminder, then raises while rendering it (a 500 in production)', :legacy_defect do
+      expect do
+        post '/api/v1/reminders', params: params, headers: auth_headers(user), as: :json
+      end.to raise_error(NoMethodError, /model_name/).and change(Reminder, :count).by(1)
+
+      expect(Reminder.last).to have_attributes(msg: 'call', contact_id: contact.id, period: 'weekly', priority: 1)
+    end
+
+    it 'RULE-026: saves nothing and raises when the contact is unknown (a 500 in production)', :legacy_defect do
+      expect do
+        post '/api/v1/reminders', params: { reminder: params[:reminder].merge(contact_id: 0) }, headers: auth_headers(user), as: :json
+      end.to raise_error(NoMethodError).and change(Reminder, :count).by(0)
+    end
+  end
+
+  describe 'PATCH /api/v1/reminders/:id' do
+    let(:reminder) { create(:reminder, contact: contact, msg: 'call') }
+
+    it 'RULE-018: responds 401 without a token' do
+      patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { msg: 'text' } }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
+    end
+
+    it 'updates the reminder and responds 202 with it' do
+      travel_to(Date.new(2026, 11, 22)) do
+        patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { msg: 'text' } }, headers: auth_headers(user), as: :json
+      end
+
+      expect(response).to have_http_status(:accepted)
+      expect_shape(json, reminder_shape)
+      expect(json['msg']).to eq('text')
+    end
+
+    it "RULE-045: updates another user's reminder", :legacy_defect do
+      theirs = create(:reminder, msg: 'call')
+
+      travel_to(Date.new(2026, 11, 22)) do
+        patch "/api/v1/reminders/#{theirs.id}", params: { reminder: { msg: 'mine now' } }, headers: auth_headers(user), as: :json
+      end
+
+      expect(response).to have_http_status(:accepted)
+      expect(theirs.reload.msg).to eq('mine now')
+    end
+  end
+
+  describe 'DELETE /api/v1/reminders/:id' do
+    let!(:reminder) { create(:reminder, contact: contact) }
+
+    it 'RULE-018: responds 401 without a token' do
+      delete "/api/v1/reminders/#{reminder.id}"
+
+      expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
+    end
+
+    it 'RULE-042: deletes the reminder, keeps its encounters with the old reminder_id and responds 202', :legacy_defect do
+      encounters = create_list(:encounter, 2, contact: contact, reminder: reminder)
+
+      travel_to(Date.new(2026, 11, 22)) do
+        expect { delete "/api/v1/reminders/#{reminder.id}", headers: auth_headers(user) }.to change(Reminder, :count).by(-1)
+      end
+
+      expect(response).to have_http_status(:accepted)
+      expect_shape(json, reminder_shape)
+      expect(encounters.map { |e| e.reload.reminder_id }).to all(eq(reminder.id))
+    end
+
+    it "RULE-045: deletes another user's reminder", :legacy_defect do
+      theirs = create(:reminder)
+
+      travel_to(Date.new(2026, 11, 22)) do
+        expect { delete "/api/v1/reminders/#{theirs.id}", headers: auth_headers(user) }.to change(Reminder, :count).by(-1)
+      end
+    end
+  end
+end
