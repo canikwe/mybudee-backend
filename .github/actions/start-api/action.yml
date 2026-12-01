@@ -38,6 +38,9 @@ outputs:
   url:
     description: Base URL of the API's v1 routes.
     value: http://localhost:${{ inputs.port }}/api/v1
+  seed-command:
+    description: Shell command that resets the E2E data (spec/e2e/seed.rb). Run it before each test.
+    value: ${{ steps.start.outputs.seed-command }}
 
 runs:
   using: composite
@@ -69,6 +72,7 @@ runs:
         restore-keys: mybudee-api-gems-${{ runner.os }}-ruby-3.2.2-
 
     - name: Install gems, load the schema and E2E data, start the API
+      id: start
       shell: bash
       working-directory: .mybudee-api
       env:
@@ -86,6 +90,8 @@ runs:
         bin/rails db:create db:schema:load
         bin/rails runner spec/e2e/seed.rb
         bin/rails server -p "${{ inputs.port }}" -d
+        # The reset needs no secrets: seeding doesn't read the credentials.
+        echo "seed-command=cd '$PWD' && RAILS_ENV=test DATABASE_URL='$DATABASE_URL' BUNDLE_PATH=vendor/bundle DISABLE_SPRING=1 bin/rails runner spec/e2e/seed.rb" >> "$GITHUB_OUTPUT"
         for i in $(seq 1 30); do
           curl -s -o /dev/null "http://localhost:${{ inputs.port }}" && exit 0
           sleep 1
