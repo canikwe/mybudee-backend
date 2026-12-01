@@ -61,6 +61,8 @@ RSpec.describe 'Contacts API', type: :request do
       patch "/api/v1/contacts/#{contact.id}", params: { contact: { first_name: 'Al' } }, as: :json
 
       expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
     end
 
     it 'saves the change, then raises while rendering the contact (a 500 in production)', :legacy_defect do
@@ -89,6 +91,8 @@ RSpec.describe 'Contacts API', type: :request do
       delete "/api/v1/contacts/#{contact.id}"
 
       expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
     end
 
     it 'RULE-041: deletes the contact with its reminders and encounters and responds 202 with the contact' do

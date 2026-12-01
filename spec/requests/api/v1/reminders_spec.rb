@@ -132,6 +132,8 @@ RSpec.describe 'Reminders API', type: :request do
       patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { msg: 'text' } }, as: :json
 
       expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
     end
 
     it 'updates the reminder and responds 202 with it' do
@@ -163,6 +165,8 @@ RSpec.describe 'Reminders API', type: :request do
       delete "/api/v1/reminders/#{reminder.id}"
 
       expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
     end
 
     it 'RULE-042: deletes the reminder, keeps its encounters with the old reminder_id and responds 202', :legacy_defect do

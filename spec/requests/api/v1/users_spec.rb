@@ -81,6 +81,8 @@ RSpec.describe 'Users API', type: :request do
       get "/api/v1/users/#{user.id}"
 
       expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
     end
 
     it 'returns the logged-in user whatever id is requested' do
@@ -99,6 +101,8 @@ RSpec.describe 'Users API', type: :request do
       patch "/api/v1/users/#{user.id}", params: { user: { bio: 'x' } }, as: :json
 
       expect(response).to have_http_status(:unauthorized)
+
+      expect(json).to eq('message' => 'Please log in')
     end
 
     it 'updates the logged-in user and responds 202 with a message and the user' do
