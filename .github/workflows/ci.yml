@@ -9,6 +9,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token: no step writes to the repo.
+permissions:
+  contents: read
+
 jobs:
   rspec:
     name: RSpec
