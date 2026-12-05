@@ -1,0 +1,17 @@
+name: Backmerge main into staging
+
+# After every push to main (a release or a hotfix), bring staging up to date.
+# The logic lives in canikwe/github-config; this repo only calls it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  backmerge:
+    permissions:
+      contents: read
+      issues: write
+    uses: canikwe/github-config/.github/workflows/backmerge.yml@v1
+    secrets:
+      app-private-key: ${{ secrets.GITFLOW_APP_PRIVATE_KEY }}

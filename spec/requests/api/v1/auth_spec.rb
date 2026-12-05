@@ -55,6 +55,16 @@ RSpec.describe 'POST /api/v1/login', type: :request do
     end
   end
 
+  context 'RULE-023: passwords longer than 72 bytes' do
+    let!(:user) { create(:user, password: 'a' * 72) }
+
+    it 'logs in with the 72-byte password plus extra characters, because bcrypt reads only 72 bytes' do
+      login(user: { username: user.username, password: "#{'a' * 72}anything-else" })
+
+      expect(response).to have_http_status(:accepted)
+    end
+  end
+
   context 'RULE-021: null username' do
     let!(:user_without_username) { create(:user, username: nil, password: password) }
 

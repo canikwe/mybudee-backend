@@ -9,13 +9,13 @@ class Api::V1::ContactsController < ApplicationController
 
   def update
     @contact.update(contact_params)
-    render json: ContactSerializer.new(@contact)
+    render json: @contact
   end
 
   def create
     contact = Contact.new(contact_params)
     if contact.save
-      render json: ContactSerializer.new(contact)
+      render json: contact
     else
       render json: {message: "Ooop, dat ain't it"}
     end
