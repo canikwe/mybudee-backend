@@ -78,3 +78,12 @@ jobs:
 
       - name: Run RSpec
         run: bundle exec rspec
+
+      # Uploaded even when RSpec fails, so a failing run still has its report.
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rspec-coverage
+          path: coverage
+          if-no-files-found: ignore
