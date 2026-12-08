@@ -37,14 +37,15 @@ Migrations run in the release phase, before the new code takes traffic. If a mig
 
 During a deploy, the old code keeps running against the new schema until the new release is up. Every migration must therefore work with the code before it as well as the code after it. Adding a table, or a column that is nullable or has a default, is safe in one deploy.
 
-Renaming or removing a column is not: the old code would fail as soon as the migration ran. Spread a rename over four deploys (expand, then contract), so every release stays safe to roll back to:
+Renaming or removing a column is not: the old code would fail as soon as the migration ran. Spread a rename over five deploys (expand, then contract), so every release stays safe to roll back to:
 
 1. **Add the column.** Add the new column, and change the code to write to both columns while it still reads the old one. Deploy.
 2. **Backfill.** In a later deploy, once every running process writes both columns, copy the old column into the new one for existing rows. Backfilling any earlier would miss writes from the old code.
-3. **Switch reads.** Change the code to read the new column and stop using the old one. Add the old column to `self.ignored_columns` in the model, so Rails stops caching it. Deploy.
-4. **Drop the old column.** Once no release you might roll back to uses it, remove it in a later deploy.
+3. **Switch reads.** Change the code to read the new column, and keep writing both. Deploy. Rolling back to a release that reads the old column is still safe, because the old column stays current.
+4. **Stop using the old column.** Once you won't roll back past step 3, stop writing the old column and add it to `self.ignored_columns` in the model, so Rails stops caching it. Deploy.
+5. **Drop the old column.** Once no release you might roll back to uses it, remove it in a later deploy.
 
-To remove a column without replacing it, only steps 3 and 4 apply.
+To remove a column without replacing it, only steps 4 and 5 apply.
 
 ## Seeding staging
 
