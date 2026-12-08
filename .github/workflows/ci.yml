@@ -7,7 +7,9 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs, but never a run on staging or main, which may
+  # be deploying.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Read-only token: no step writes to the repo.
 permissions:
@@ -81,3 +83,24 @@ jobs:
           name: rspec-coverage
           path: coverage
           if-no-files-found: ignore
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: rspec
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Deploy, check /status, roll back on failure
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+        run: bin/deploy-heroku my-budee-backend-staging "$GITHUB_SHA"
