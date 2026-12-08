@@ -80,6 +80,4 @@ test:
 #
 production:
   <<: *default
-  database: myNetwork-backend_production
-  username: myNetwork-backend
-  password: <%= ENV['MYNETWORK-BACKEND_DATABASE_PASSWORD'] %>
+  url: <%= ENV['DATABASE_URL'] %>

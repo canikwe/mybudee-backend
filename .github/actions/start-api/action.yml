@@ -57,13 +57,6 @@ runs:
       with:
         ruby-version: "3.2.2"
 
-    # Gemfile.lock only lists macOS. Add Linux here so the committed lockfile
-    # stays unchanged, as in this repo's own CI.
-    - name: Add Linux platform to the lockfile
-      shell: bash
-      working-directory: .mybudee-api
-      run: bundle lock --add-platform x86_64-linux
-
     - name: Cache gems
       uses: actions/cache@v4
       with:
