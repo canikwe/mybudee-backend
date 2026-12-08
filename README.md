@@ -47,6 +47,10 @@ rails db:seed
 
 Type `rails s` to start the server. You should be hosting the development server on **localhost:3000**.
 
+## Deploying
+
+How the API reaches staging and production, and how migrations, seeds, secrets and rollbacks work, is explained in the [deployment guide](docs/deploying.md).
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.

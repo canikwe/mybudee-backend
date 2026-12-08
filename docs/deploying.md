@@ -1,0 +1,110 @@
+# Deploying the API
+
+The API runs on Heroku as two apps in the `mybudee-api` pipeline:
+
+| App | Environment | Stack | Database | Deployed by |
+|---|---|---|---|---|
+| `my-budee-backend-staging` | staging | heroku-24 | its own Postgres (Essential-0) | GitHub Actions, on every push to `staging` |
+| `my-budee-backend` | production | heroku-18 (heroku-22 on its next build) | its own Postgres (Essential-0) | nothing yet, see below |
+
+Both apps run `RAILS_ENV=production` and the same code. They differ only in their config vars. `APP_ENV` names the deploy (`staging` or `production`), and the code reads it through `AppEnv` (`app/lib/app_env.rb`).
+
+To see what an app is running, open `GET /status` on it. It returns the environment, the commit and whether the database is up.
+
+## How a commit reaches staging
+
+1. A PR is merged into `staging`.
+2. The CI workflow (`.github/workflows/ci.yml`) runs RSpec on the merge commit.
+3. If RSpec passes, the **Deploy to staging** job runs `bin/deploy-heroku my-budee-backend-staging <commit>`. That script:
+   - pushes the commit to the staging app, which builds it;
+   - waits for Heroku's release phase, which runs `bin/rails db:migrate` (see the `Procfile`) before the new code takes traffic;
+   - checks `GET /status` for about two minutes, until it reports the new commit;
+   - if it never does, rolls the app back to the previous release and fails the job.
+
+If RSpec fails, the deploy job doesn't run and staging keeps its current release.
+
+Deploys never cancel each other. A second merge waits for the running deploy to finish. Heroku's own automatic deploys are switched off on both apps, so only this job deploys staging.
+
+## How a commit reaches production
+
+It doesn't yet. Production keeps running the code it was last deployed with until it moves to a supported stack (#74). Merging `staging` into `main` runs CI but deploys nothing.
+
+This guide will be updated when #74 adds production deploys.
+
+## Migrations
+
+Migrations run in the release phase, before the new code takes traffic. If a migration fails, the release fails and the app keeps running its previous release.
+
+During a deploy, the old code keeps running against the new schema until the new release is up. Every migration must therefore work with the code before it as well as the code after it. Adding a table, or a column that is nullable or has a default, is safe in one deploy.
+
+Renaming or removing a column is not: the old code would fail as soon as the migration ran. Split it across two deploys (expand, then contract):
+
+1. **Expand.** Add the new column, and change the code to write to both columns and read the new one. Backfill the new column. Deploy.
+2. **Contract.** Once nothing reads or writes the old column, remove it in a second deploy. For a removal, add the column to `self.ignored_columns` in the model first, so Rails stops caching it.
+
+## Seeding staging
+
+To load the test accounts into staging:
+
+```bash
+heroku run bin/rails db:seed -a my-budee-backend-staging
+```
+
+`db/seeds.rb` **deletes every user, contact and reminder** before it creates the test data. Only run it when losing staging's data is fine.
+
+Seeds never run on production. `db/seeds.rb` and `spec/e2e/seed.rb` both stop without changing anything when `APP_ENV` is `production`, or when it isn't set and Rails runs in production.
+
+## Rolling back
+
+A failed `/status` check rolls staging back by itself. To roll back by hand, find the release to return to and roll back to it:
+
+```bash
+heroku releases -a my-budee-backend-staging
+heroku rollback v<number> -a my-budee-backend-staging
+```
+
+A rollback restores the previous code and config vars. **It doesn't undo migrations.** The database keeps the newer schema, and the release phase runs `db:migrate` again, which changes nothing. That's safe as long as migrations follow the expand-and-contract rule above, so the usual fix is to leave the schema alone and deploy a fix.
+
+Migrations aren't reversed automatically, on purpose. Reversing one can delete data: undoing an added column drops it, along with everything written to it since the deploy. A migration that fails doesn't need reversing: Postgres runs each one in a transaction, so a failed migration changes nothing and Heroku keeps the previous release.
+
+If the newer schema itself is the problem, reverse the migrations by hand **before** rolling back the code. Only the new release has the code that reverses them:
+
+```bash
+heroku run bin/rails db:rollback STEP=<number of migrations> -a my-budee-backend-staging
+heroku rollback v<number> -a my-budee-backend-staging
+```
+
+A CI check that every new migration can be reversed, and a database backup before each deploy that adds migrations, are planned in #108.
+
+## Secrets
+
+Values are never stored in the repo or in Terraform. Each one is set by hand.
+
+| Secret | Where it lives | Used for |
+|---|---|---|
+| `RAILS_MASTER_KEY` | Heroku config var on each app (`heroku config:set`) | Decrypts `config/credentials.yml.enc`, which holds the JWT secret. The app won't start without it. |
+| `DATABASE_URL` | Heroku config var on each app, set by the Postgres add-on | The app's own database. The app won't start without it. |
+| `HEROKU_API_KEY` | GitHub Environment `staging` on this repo (`gh secret set --env staging`) | The deploy job's Heroku token. Only workflows on the `staging` branch can read it. |
+| `RAILS_MASTER_KEY` | GitHub repository secret | CI decrypts the credentials to run the tests. |
+
+The deploy token and Terraform's token are separate Heroku authorizations. Revoke or rotate each one on its own.
+
+A separate `JWT_SECRET` per app, read from the environment instead of the credentials, is planned in #57.
+
+## Changing the Heroku setup
+
+The apps, pipeline, databases, config vars that aren't secret, dyno metadata and dyno formation are defined with Terraform in the `heroku/` folder of [canikwe/github-config](https://github.com/canikwe/github-config).
+
+Its state is a local `terraform.tfstate` in that folder. Git ignores it, and it's never committed. The state is secret: it holds every config var, including `RAILS_MASTER_KEY` and the database URLs. For that reason, Terraform for Heroku runs from one machine only, until the state moves to HCP Terraform. Running it from a second machine would start from an empty state and try to create apps that already exist.
+
+The production app and its database have `prevent_destroy` set, so Terraform refuses any change that would delete them. Take a backup (`heroku pg:backups:capture -a my-budee-backend`) before any apply that touches production.
+
+To make a change:
+
+```bash
+cd heroku
+terraform plan
+terraform apply
+```
+
+The Heroku provider reads its token from `HEROKU_API_KEY` or the Heroku CLI login. A plan straight after an apply should report no changes.
