@@ -37,10 +37,14 @@ Migrations run in the release phase, before the new code takes traffic. If a mig
 
 During a deploy, the old code keeps running against the new schema until the new release is up. Every migration must therefore work with the code before it as well as the code after it. Adding a table, or a column that is nullable or has a default, is safe in one deploy.
 
-Renaming or removing a column is not: the old code would fail as soon as the migration ran. Split it across two deploys (expand, then contract):
+Renaming or removing a column is not: the old code would fail as soon as the migration ran. Spread a rename over four deploys (expand, then contract), so every release stays safe to roll back to:
 
-1. **Expand.** Add the new column, and change the code to write to both columns and read the new one. Backfill the new column. Deploy.
-2. **Contract.** Once nothing reads or writes the old column, remove it in a second deploy. For a removal, add the column to `self.ignored_columns` in the model first, so Rails stops caching it.
+1. **Add the column.** Add the new column, and change the code to write to both columns while it still reads the old one. Deploy.
+2. **Backfill.** In a later deploy, once every running process writes both columns, copy the old column into the new one for existing rows. Backfilling any earlier would miss writes from the old code.
+3. **Switch reads.** Change the code to read the new column and stop using the old one. Add the old column to `self.ignored_columns` in the model, so Rails stops caching it. Deploy.
+4. **Drop the old column.** Once no release you might roll back to uses it, remove it in a later deploy.
+
+To remove a column without replacing it, only steps 3 and 4 apply.
 
 ## Seeding staging
 
@@ -65,14 +69,19 @@ heroku rollback v<number> -a my-budee-backend-staging
 
 A rollback restores the previous code and config vars. **It doesn't undo migrations.** The database keeps the newer schema, and the release phase runs `db:migrate` again, which changes nothing. That's safe as long as migrations follow the expand-and-contract rule above, so the usual fix is to leave the schema alone and deploy a fix.
 
-Migrations aren't reversed automatically, on purpose. Reversing one can delete data: undoing an added column drops it, along with everything written to it since the deploy. A migration that fails doesn't need reversing: Postgres runs each one in a transaction, so a failed migration changes nothing and Heroku keeps the previous release.
+Migrations aren't reversed automatically, on purpose. Reversing one can delete data: undoing an added column drops it, along with everything written to it since the deploy. A migration that fails doesn't need reversing: Postgres runs each migration in its own transaction, so the failed one changes nothing and Heroku keeps the previous release. Earlier migrations in the same deploy stay applied, though, while the previous code keeps running. That's safe when each migration follows the rules above. A migration with `disable_ddl_transaction!` has no transaction and can stop halfway, so check the schema by hand if one fails.
 
-If the newer schema itself is the problem, reverse the migrations by hand **before** rolling back the code. Only the new release has the code that reverses them:
+If the newer schema itself is the problem, reverse the migrations by hand **before** rolling back the code, because only the new release has the code that reverses them. Take a backup first, and put the app in maintenance mode so nothing writes to the database while the schema and code don't match:
 
 ```bash
+heroku pg:backups:capture -a my-budee-backend-staging
+heroku maintenance:on -a my-budee-backend-staging
 heroku run bin/rails db:rollback STEP=<number of migrations> -a my-budee-backend-staging
 heroku rollback v<number> -a my-budee-backend-staging
+heroku maintenance:off -a my-budee-backend-staging
 ```
+
+Then check that `GET /status` reports the old commit and a working database.
 
 A CI check that every new migration can be reversed, and a database backup before each deploy that adds migrations, are planned in #108.
 
