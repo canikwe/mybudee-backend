@@ -6,6 +6,8 @@
 #   movies = Movie.create([{ name: 'Star Wars' }, { name: 'Lord of the Rings' }])
 #   Character.create(name: 'Luke', movie: movies.first)
 
+abort 'db/seeds.rb must not run on production' if AppEnv.production?
+
 User.destroy_all
 Contact.destroy_all
 Reminder.destroy_all

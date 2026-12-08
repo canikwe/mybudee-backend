@@ -3,13 +3,13 @@
 # Run with:  bin/rails runner spec/e2e/seed.rb
 #
 # Only touches the E2E user and its records, so it is safe to re-run. It
-# refuses to run in production.
+# refuses to run on production (see AppEnv).
 #
 # Dates are in 2090 so the backend's own "today" logic (Reminder#match,
 # #expired, #resetSnooze) never reaches them. The Cypress tests freeze the
 # browser clock at E2E_TODAY.
 
-abort 'spec/e2e/seed.rb must not run in production' if Rails.env.production?
+abort 'spec/e2e/seed.rb must not run on production' if AppEnv.production?
 
 E2E_TODAY = Date.new(2090, 6, 14)
 

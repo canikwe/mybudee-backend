@@ -6,7 +6,7 @@ class StatusController < ApplicationController
 
     render json: {
       status: database_up ? 'ok' : 'error',
-      environment: ENV.fetch('APP_ENV') { Rails.env },
+      environment: AppEnv.name,
       commit: ENV.fetch('HEROKU_SLUG_COMMIT', 'unknown'),
       database: database_up ? 'up' : 'down'
     }, status: database_up ? :ok : :service_unavailable
