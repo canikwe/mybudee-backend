@@ -27,6 +27,17 @@ RSpec.describe AppEnv do
     end
   end
 
+  context 'when Rails runs in production and APP_ENV is unset' do
+    before do
+      allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new('production'))
+      ENV['APP_ENV'] = nil
+    end
+
+    it 'is production' do
+      expect(AppEnv.production?).to be(true)
+    end
+  end
+
   context 'when APP_ENV is production' do
     before { ENV['APP_ENV'] = 'production' }
 
