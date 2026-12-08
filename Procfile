@@ -1,2 +1,2 @@
-web: echo "Rollback test: the web process exits on purpose" && exit 1
+web: bundle exec puma -C config/puma.rb
 release: bin/rails db:migrate
