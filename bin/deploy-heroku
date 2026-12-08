@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Deploys a commit to a Heroku app, checks that GET /status reports it, and
+# rolls back to the previous release if it doesn't.
+#
+# Usage: HEROKU_API_KEY=... bin/deploy-heroku <app> <commit-sha>
+set -euo pipefail
+
+app="$1"
+sha="$2"
+: "${HEROKU_API_KEY:?HEROKU_API_KEY must be set}"
+
+api() {
+  curl -fsS \
+    -H "Accept: application/vnd.heroku+json; version=3" \
+    -H "Authorization: Bearer ${HEROKU_API_KEY}" \
+    "$@"
+}
+
+# The release to return to if the check fails: the newest one with code.
+# Empty on an app's first deploy, which then has nothing to roll back to.
+previous_release=$(
+  api -H "Range: version ..; order=desc, max=10" "https://api.heroku.com/apps/${app}/releases" |
+    jq -r '[.[] | select(.slug != null and .status == "succeeded")][0].id // empty'
+)
+
+echo "Deploying ${sha} to ${app}"
+git push "https://heroku:${HEROKU_API_KEY}@git.heroku.com/${app}.git" "${sha}:refs/heads/main"
+
+web_url=$(api "https://api.heroku.com/apps/${app}" | jq -r .web_url)
+
+# Eco dynos can take a while to wake, so retry for about two minutes.
+for _ in $(seq 1 20); do
+  if commit=$(curl -fsS "${web_url}status" | jq -r .commit) && [ "${commit}" = "${sha}" ]; then
+    echo "${app} is up and running ${sha}"
+    exit 0
+  fi
+  sleep 6
+done
+
+echo "::error::${app} did not report ${sha} on GET /status"
+if [ -n "${previous_release}" ]; then
+  api -X POST -H "Content-Type: application/json" \
+    -d "{\"release\": \"${previous_release}\"}" \
+    "https://api.heroku.com/apps/${app}/releases" >/dev/null
+  echo "::error::Rolled ${app} back to release ${previous_release}"
+fi
+exit 1
