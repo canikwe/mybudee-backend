@@ -45,6 +45,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history, so bin/check-migrations can compare db/migrate with
+          # the base commit.
+          fetch-depth: 0
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -71,6 +75,13 @@ jobs:
 
       - name: Set up database
         run: bin/rails db:create db:schema:load
+
+      # Checks only the migrations this PR or push adds: each must reverse
+      # cleanly and run again. See bin/check-migrations.
+      - name: Check new migrations can be reversed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bin/check-migrations "$BASE_SHA"
 
       # Also regenerates docs/api/openapi.yaml from the request specs, from
       # scratch. See bin/generate-api-docs.
@@ -109,7 +120,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Deploy, check /status, roll back on failure
+      # bin/deploy-heroku uses it to back up the database before a deploy
+      # that adds migrations. The ubuntu-24.04 image doesn't include it.
+      - name: Install the Heroku CLI
+        run: npm install --global heroku@11.14.0
+
+      - name: Back up if migrating, deploy, check /status, roll back on failure
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
         run: bin/deploy-heroku my-budee-backend-staging "$GITHUB_SHA"
