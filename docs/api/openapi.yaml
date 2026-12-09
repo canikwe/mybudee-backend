@@ -11,6 +11,7 @@ servers:
 paths:
   "/api/v1/contacts":
     post:
+      operationId: createContact
       requestBody:
         content:
           application/json:
@@ -42,34 +43,14 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  created_at:
-                    type: string
-                  details:
-                    nullable: true
-                    type: string
-                  encounters:
-                    items: {}
-                    type: array
-                  first_name:
-                    type: string
-                  friend_id:
-                    type: integer
-                  id:
-                    type: integer
-                  kind:
-                    nullable: true
-                    type: string
-                  last_name:
-                    nullable: true
-                    type: string
-                  message:
-                    type: string
-                  name:
-                    type: string
-                  updated_at:
-                    type: string
-                type: object
+                oneOf:
+                - "$ref": "#/components/schemas/Contact"
+                - properties:
+                    message:
+                      type: string
+                  required:
+                  - message
+                  type: object
           description: OK
         '401':
           content:
@@ -91,6 +72,7 @@ paths:
       - Contacts
   "/api/v1/contacts/{id}":
     delete:
+      operationId: deleteContact
       parameters:
       - in: path
         name: id
@@ -102,40 +84,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  created_at:
-                    type: string
-                  details:
-                    type: string
-                  encounters:
-                    items: {}
-                    type: array
-                  first_name:
-                    type: string
-                  friend_id:
-                    type: integer
-                  id:
-                    type: integer
-                  kind:
-                    type: string
-                  last_name:
-                    type: string
-                  name:
-                    type: string
-                  updated_at:
-                    type: string
-                required:
-                - id
-                - name
-                - first_name
-                - last_name
-                - friend_id
-                - kind
-                - details
-                - created_at
-                - updated_at
-                - encounters
-                type: object
+                "$ref": "#/components/schemas/Contact"
           description: Accepted
         '401':
           content:
@@ -156,6 +105,7 @@ paths:
       tags:
       - Contacts
     patch:
+      operationId: updateContact
       parameters:
       - in: path
         name: id
@@ -186,40 +136,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  created_at:
-                    type: string
-                  details:
-                    type: string
-                  encounters:
-                    items: {}
-                    type: array
-                  first_name:
-                    type: string
-                  friend_id:
-                    type: integer
-                  id:
-                    type: integer
-                  kind:
-                    type: string
-                  last_name:
-                    type: string
-                  name:
-                    type: string
-                  updated_at:
-                    type: string
-                required:
-                - id
-                - name
-                - first_name
-                - last_name
-                - friend_id
-                - kind
-                - details
-                - created_at
-                - updated_at
-                - encounters
-                type: object
+                "$ref": "#/components/schemas/Contact"
           description: OK
         '401':
           content:
@@ -241,6 +158,7 @@ paths:
       - Contacts
   "/api/v1/encounters":
     post:
+      operationId: createEncounter
       requestBody:
         content:
           application/json:
@@ -275,31 +193,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  contact_id:
-                    type: integer
-                  date:
-                    type: string
-                  details:
-                    type: string
-                  id:
-                    type: integer
-                  rating:
-                    type: integer
-                  reminder_id:
-                    nullable: true
-                    type: integer
-                  verb:
-                    type: string
-                required:
-                - id
-                - contact_id
-                - reminder_id
-                - verb
-                - details
-                - rating
-                - date
-                type: object
+                "$ref": "#/components/schemas/Encounter"
           description: Created
         '406':
           content:
@@ -314,11 +208,13 @@ paths:
                 - message
                 type: object
           description: Not Acceptable
+      security: []
       summary: create
       tags:
       - Encounters
   "/api/v1/encounters/{id}":
     delete:
+      operationId: deleteEncounter
       parameters:
       - in: path
         name: id
@@ -330,36 +226,15 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  contact_id:
-                    type: integer
-                  date:
-                    type: string
-                  details:
-                    type: string
-                  id:
-                    type: integer
-                  rating:
-                    type: integer
-                  reminder_id:
-                    nullable: true
-                  verb:
-                    type: string
-                required:
-                - id
-                - contact_id
-                - reminder_id
-                - verb
-                - details
-                - rating
-                - date
-                type: object
+                "$ref": "#/components/schemas/Encounter"
           description: Accepted
+      security: []
       summary: destroy
       tags:
       - Encounters
   "/api/v1/login":
     post:
+      operationId: login
       requestBody:
         content:
           application/json:
@@ -388,47 +263,19 @@ paths:
                   authenticated:
                     type: boolean
                   contacts:
-                    items: {}
+                    items:
+                      "$ref": "#/components/schemas/Contact"
                     type: array
                   message:
                     type: string
                   reminders:
-                    items: {}
+                    items:
+                      "$ref": "#/components/schemas/Reminder"
                     type: array
                   token:
                     type: string
                   user:
-                    properties:
-                      avatar:
-                        nullable: true
-                      bio:
-                        type: string
-                      email:
-                        type: string
-                      first_name:
-                        type: string
-                      id:
-                        type: integer
-                      last_name:
-                        type: string
-                      name:
-                        type: string
-                      splash_image:
-                        nullable: true
-                      username:
-                        nullable: true
-                        type: string
-                    required:
-                    - id
-                    - name
-                    - first_name
-                    - last_name
-                    - avatar
-                    - bio
-                    - email
-                    - username
-                    - splash_image
-                    type: object
+                    "$ref": "#/components/schemas/User"
                 required:
                 - message
                 - user
@@ -452,11 +299,13 @@ paths:
                 - authenticated
                 type: object
           description: Not Acceptable
+      security: []
       summary: create
       tags:
       - Auth
   "/api/v1/profile":
     get:
+      operationId: getProfile
       responses:
         '202':
           content:
@@ -465,146 +314,14 @@ paths:
                 properties:
                   contacts:
                     items:
-                      properties:
-                        created_at:
-                          type: string
-                        details:
-                          type: string
-                        encounters:
-                          items:
-                            properties:
-                              contact_id:
-                                type: integer
-                              date:
-                                type: string
-                              details:
-                                type: string
-                              id:
-                                type: integer
-                              rating:
-                                type: integer
-                              reminder_id:
-                                nullable: true
-                              verb:
-                                type: string
-                            required:
-                            - id
-                            - contact_id
-                            - reminder_id
-                            - verb
-                            - details
-                            - rating
-                            - date
-                            type: object
-                          type: array
-                        first_name:
-                          type: string
-                        friend_id:
-                          type: integer
-                        id:
-                          type: integer
-                        kind:
-                          type: string
-                        last_name:
-                          type: string
-                        name:
-                          type: string
-                        updated_at:
-                          type: string
-                      required:
-                      - id
-                      - name
-                      - first_name
-                      - last_name
-                      - friend_id
-                      - kind
-                      - details
-                      - created_at
-                      - updated_at
-                      - encounters
-                      type: object
+                      "$ref": "#/components/schemas/Contact"
                     type: array
                   reminders:
                     items:
-                      properties:
-                        contact_id:
-                          type: integer
-                        contact_name:
-                          type: string
-                        current:
-                          nullable: true
-                          type: string
-                        end_date:
-                          type: string
-                        expired:
-                          type: boolean
-                        id:
-                          type: integer
-                        interval:
-                          type: integer
-                        match:
-                          type: boolean
-                        msg:
-                          type: string
-                        period:
-                          type: string
-                        priority:
-                          type: integer
-                        recurring:
-                          type: boolean
-                        snoozed:
-                          type: boolean
-                        start_date:
-                          type: string
-                      required:
-                      - id
-                      - msg
-                      - start_date
-                      - interval
-                      - period
-                      - snoozed
-                      - current
-                      - contact_id
-                      - recurring
-                      - match
-                      - end_date
-                      - priority
-                      - expired
-                      - contact_name
-                      type: object
+                      "$ref": "#/components/schemas/Reminder"
                     type: array
                   user:
-                    properties:
-                      avatar:
-                        nullable: true
-                        type: string
-                      bio:
-                        type: string
-                      email:
-                        type: string
-                      first_name:
-                        type: string
-                      id:
-                        type: integer
-                      last_name:
-                        type: string
-                      name:
-                        type: string
-                      splash_image:
-                        nullable: true
-                      username:
-                        type: string
-                    required:
-                    - id
-                    - name
-                    - first_name
-                    - last_name
-                    - avatar
-                    - bio
-                    - email
-                    - username
-                    - splash_image
-                    type: object
+                    "$ref": "#/components/schemas/User"
                 required:
                 - user
                 - reminders
@@ -631,6 +348,7 @@ paths:
       - Users
   "/api/v1/reminders":
     post:
+      operationId: createReminder
       requestBody:
         content:
           application/json:
@@ -647,6 +365,11 @@ paths:
                     msg:
                       type: string
                     period:
+                      enum:
+                      - daily
+                      - weekly
+                      - monthly
+                      - yearly
                       type: string
                     priority:
                       type: integer
@@ -672,51 +395,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  contact_id:
-                    type: integer
-                  contact_name:
-                    type: string
-                  current:
-                    nullable: true
-                  end_date:
-                    type: string
-                  expired:
-                    type: boolean
-                  id:
-                    type: integer
-                  interval:
-                    type: integer
-                  match:
-                    type: boolean
-                  msg:
-                    type: string
-                  period:
-                    type: string
-                  priority:
-                    type: integer
-                  recurring:
-                    type: boolean
-                  snoozed:
-                    type: boolean
-                  start_date:
-                    type: string
-                required:
-                - id
-                - msg
-                - start_date
-                - interval
-                - period
-                - snoozed
-                - current
-                - contact_id
-                - recurring
-                - match
-                - end_date
-                - priority
-                - expired
-                - contact_name
-                type: object
+                "$ref": "#/components/schemas/Reminder"
           description: Accepted
         '401':
           content:
@@ -738,6 +417,7 @@ paths:
       - Reminders
   "/api/v1/reminders/{id}":
     delete:
+      operationId: deleteReminder
       parameters:
       - in: path
         name: id
@@ -749,51 +429,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  contact_id:
-                    type: integer
-                  contact_name:
-                    type: string
-                  current:
-                    nullable: true
-                  end_date:
-                    type: string
-                  expired:
-                    type: boolean
-                  id:
-                    type: integer
-                  interval:
-                    type: integer
-                  match:
-                    type: boolean
-                  msg:
-                    type: string
-                  period:
-                    type: string
-                  priority:
-                    type: integer
-                  recurring:
-                    type: boolean
-                  snoozed:
-                    type: boolean
-                  start_date:
-                    type: string
-                required:
-                - id
-                - msg
-                - start_date
-                - interval
-                - period
-                - snoozed
-                - current
-                - contact_id
-                - recurring
-                - match
-                - end_date
-                - priority
-                - expired
-                - contact_name
-                type: object
+                "$ref": "#/components/schemas/Reminder"
           description: Accepted
         '401':
           content:
@@ -814,6 +450,7 @@ paths:
       tags:
       - Reminders
     patch:
+      operationId: updateReminder
       parameters:
       - in: path
         name: id
@@ -838,6 +475,11 @@ paths:
                     msg:
                       type: string
                     period:
+                      enum:
+                      - daily
+                      - weekly
+                      - monthly
+                      - yearly
                       type: string
                     priority:
                       type: integer
@@ -856,52 +498,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  contact_id:
-                    type: integer
-                  contact_name:
-                    type: string
-                  current:
-                    nullable: true
-                    type: string
-                  end_date:
-                    type: string
-                  expired:
-                    type: boolean
-                  id:
-                    type: integer
-                  interval:
-                    type: integer
-                  match:
-                    type: boolean
-                  msg:
-                    type: string
-                  period:
-                    type: string
-                  priority:
-                    type: integer
-                  recurring:
-                    type: boolean
-                  snoozed:
-                    type: boolean
-                  start_date:
-                    type: string
-                required:
-                - id
-                - msg
-                - start_date
-                - interval
-                - period
-                - snoozed
-                - current
-                - contact_id
-                - recurring
-                - match
-                - end_date
-                - priority
-                - expired
-                - contact_name
-                type: object
+                "$ref": "#/components/schemas/Reminder"
           description: Accepted
         '401':
           content:
@@ -923,43 +520,14 @@ paths:
       - Reminders
   "/api/v1/users":
     get:
+      operationId: listUsers
       responses:
         '202':
           content:
             application/json:
               schema:
                 items:
-                  properties:
-                    avatar:
-                      nullable: true
-                      type: string
-                    bio:
-                      type: string
-                    email:
-                      type: string
-                    first_name:
-                      type: string
-                    id:
-                      type: integer
-                    last_name:
-                      type: string
-                    name:
-                      type: string
-                    splash_image:
-                      nullable: true
-                    username:
-                      type: string
-                  required:
-                  - id
-                  - name
-                  - first_name
-                  - last_name
-                  - avatar
-                  - bio
-                  - email
-                  - username
-                  - splash_image
-                  type: object
+                  "$ref": "#/components/schemas/User"
                 type: array
           description: Accepted
         '401':
@@ -981,6 +549,7 @@ paths:
       tags:
       - Users
     post:
+      operationId: createUser
       requestBody:
         content:
           application/json:
@@ -1047,49 +616,19 @@ paths:
                   authenticated:
                     type: boolean
                   contacts:
-                    items: {}
+                    items:
+                      "$ref": "#/components/schemas/Contact"
                     type: array
                   message:
                     type: string
                   reminders:
-                    items: {}
+                    items:
+                      "$ref": "#/components/schemas/Reminder"
                     type: array
                   token:
                     type: string
                   user:
-                    properties:
-                      avatar:
-                        nullable: true
-                      bio:
-                        nullable: true
-                        type: string
-                      email:
-                        nullable: true
-                        type: string
-                      first_name:
-                        type: string
-                      id:
-                        type: integer
-                      last_name:
-                        type: string
-                      name:
-                        type: string
-                      splash_image:
-                        nullable: true
-                      username:
-                        nullable: true
-                        type: string
-                    required:
-                    - id
-                    - name
-                    - first_name
-                    - last_name
-                    - avatar
-                    - bio
-                    - email
-                    - username
-                    - splash_image
-                    type: object
+                    "$ref": "#/components/schemas/User"
                 required:
                 - message
                 - user
@@ -1112,11 +651,13 @@ paths:
                 - message
                 type: object
           description: Not Acceptable
+      security: []
       summary: create
       tags:
       - Users
   "/api/v1/users/{id}":
     get:
+      operationId: getUser
       parameters:
       - in: path
         name: id
@@ -1128,36 +669,7 @@ paths:
           content:
             application/json:
               schema:
-                properties:
-                  avatar:
-                    type: string
-                  bio:
-                    type: string
-                  email:
-                    type: string
-                  first_name:
-                    type: string
-                  id:
-                    type: integer
-                  last_name:
-                    type: string
-                  name:
-                    type: string
-                  splash_image:
-                    nullable: true
-                  username:
-                    type: string
-                required:
-                - id
-                - name
-                - first_name
-                - last_name
-                - avatar
-                - bio
-                - email
-                - username
-                - splash_image
-                type: object
+                "$ref": "#/components/schemas/User"
           description: Accepted
         '401':
           content:
@@ -1178,6 +690,7 @@ paths:
       tags:
       - Users
     patch:
+      operationId: updateUser
       parameters:
       - in: path
         name: id
@@ -1216,36 +729,7 @@ paths:
                   message:
                     type: string
                   user:
-                    properties:
-                      avatar:
-                        type: string
-                      bio:
-                        type: string
-                      email:
-                        type: string
-                      first_name:
-                        type: string
-                      id:
-                        type: integer
-                      last_name:
-                        type: string
-                      name:
-                        type: string
-                      splash_image:
-                        nullable: true
-                      username:
-                        type: string
-                    required:
-                    - id
-                    - name
-                    - first_name
-                    - last_name
-                    - avatar
-                    - bio
-                    - email
-                    - username
-                    - splash_image
-                    type: object
+                    "$ref": "#/components/schemas/User"
                 required:
                 - message
                 - user
@@ -1271,6 +755,7 @@ paths:
       - Users
   "/status":
     get:
+      operationId: getStatus
       responses:
         '200':
           content:
@@ -1312,10 +797,165 @@ paths:
                 - database
                 type: object
           description: Service Unavailable
+      security: []
       summary: show
       tags:
       - Status
 components:
+  schemas:
+    Contact:
+      properties:
+        created_at:
+          type: string
+        details:
+          nullable: true
+          type: string
+        encounters:
+          items:
+            "$ref": "#/components/schemas/Encounter"
+          type: array
+        first_name:
+          type: string
+        friend_id:
+          type: integer
+        id:
+          type: integer
+        kind:
+          nullable: true
+          type: string
+        last_name:
+          nullable: true
+          type: string
+        name:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - created_at
+      - details
+      - encounters
+      - first_name
+      - friend_id
+      - id
+      - kind
+      - last_name
+      - name
+      - updated_at
+      type: object
+    Encounter:
+      properties:
+        contact_id:
+          type: integer
+        date:
+          type: string
+        details:
+          type: string
+        id:
+          type: integer
+        rating:
+          type: integer
+        reminder_id:
+          nullable: true
+          type: integer
+        verb:
+          type: string
+      required:
+      - contact_id
+      - date
+      - details
+      - id
+      - rating
+      - reminder_id
+      - verb
+      type: object
+    Reminder:
+      properties:
+        contact_id:
+          type: integer
+        contact_name:
+          type: string
+        current:
+          nullable: true
+          type: string
+        end_date:
+          type: string
+        expired:
+          type: boolean
+        id:
+          type: integer
+        interval:
+          type: integer
+        match:
+          type: boolean
+        msg:
+          type: string
+        period:
+          enum:
+          - daily
+          - weekly
+          - monthly
+          - yearly
+          type: string
+        priority:
+          type: integer
+        recurring:
+          type: boolean
+        snoozed:
+          type: boolean
+        start_date:
+          type: string
+      required:
+      - contact_id
+      - contact_name
+      - current
+      - end_date
+      - expired
+      - id
+      - interval
+      - match
+      - msg
+      - period
+      - priority
+      - recurring
+      - snoozed
+      - start_date
+      type: object
+    User:
+      properties:
+        avatar:
+          nullable: true
+          type: string
+        bio:
+          nullable: true
+          type: string
+        email:
+          nullable: true
+          type: string
+        first_name:
+          type: string
+        id:
+          type: integer
+        last_name:
+          type: string
+        name:
+          type: string
+        splash_image:
+          nullable: true
+          type: string
+        username:
+          nullable: true
+          type: string
+      required:
+      - avatar
+      - bio
+      - email
+      - first_name
+      - id
+      - last_name
+      - name
+      - splash_image
+      - username
+      type: object
   securitySchemes:
     bearerAuth:
       bearerFormat: JWT
