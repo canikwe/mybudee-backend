@@ -116,15 +116,18 @@ for ((i = ${#files[@]} - 1; i >= 0; i--)); do
   fi
 done
 
-# Run them again, as a deploy after a rollback would.
-if ! rails_db db:migrate; then
-  error "${files[0]}" "The migrations failed to run again after being reversed."
-  exit 1
-fi
-dump "${work}/again.rb"
-if ! same_schema "$last" "${work}/again.rb"; then
-  error "${files[0]}" "Running the migrations again after reversing them gives a different schema (diff above)."
-  exit 1
-fi
+# Run them again, oldest first, as a deploy after a rollback would. Each must
+# give the same schema as the first time.
+for i in "${!files[@]}"; do
+  if ! rails_db db:migrate:up VERSION="${versions[$i]}"; then
+    error "${files[$i]}" "This migration failed to run again after being reversed."
+    exit 1
+  fi
+  dump "${work}/again.rb"
+  if ! same_schema "${work}/$((i + 1)).rb" "${work}/again.rb"; then
+    error "${files[$i]}" "Running this migration again after reversing it gives a different schema (diff above)."
+    exit 1
+  fi
+done
 
 echo "All ${#files[@]} added migration(s) run, reverse cleanly and run again."

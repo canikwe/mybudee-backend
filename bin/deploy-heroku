@@ -55,13 +55,25 @@ else
   fi
 fi
 
-# If the backup fails, stop before anything is pushed.
+# If the backup fails, stop before anything is pushed. The capture command
+# can also give up waiting and still exit 0, so check the backup's own status.
+backup_failed() {
+  echo "::error::Couldn't back up the ${app} database, so ${sha} wasn't deployed"
+  exit 1
+}
 if [ "${backup}" = yes ]; then
   echo "Backing up the ${app} database"
-  if ! heroku pg:backups:capture --app "${app}"; then
-    echo "::error::Couldn't back up the ${app} database, so ${sha} wasn't deployed"
-    exit 1
+  capture=$(heroku pg:backups:capture --app "${app}" 2>&1) || { echo "${capture}"; backup_failed; }
+  echo "${capture}"
+  backup_id=$(echo "${capture}" | perl -pe 's/\e\[[0-9;]*m//g' | grep -oE 'to b[0-9]+' | tail -1 | cut -c4- || true)
+  [ -n "${backup_id}" ] || backup_failed
+  info=$(heroku pg:backups:info "${backup_id}" --app "${app}" 2>&1) || { echo "${info}"; backup_failed; }
+  # A backup that succeeded shows "Completed", or "Finished with N warnings".
+  if ! echo "${info}" | perl -pe 's/\e\[[0-9;]*m//g' | grep -qE '^Status: +(Completed|Finished with)'; then
+    echo "${info}"
+    backup_failed
   fi
+  echo "Backup ${backup_id} completed"
 fi
 
 echo "Deploying ${sha} to ${app}"
