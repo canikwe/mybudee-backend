@@ -16,12 +16,13 @@ To see what an app is running, open `GET /status` on it. It returns the environm
 1. A PR is merged into `staging`.
 2. The CI workflow (`.github/workflows/ci.yml`) runs RSpec on the merge commit.
 3. If RSpec passes, the **Deploy to staging** job runs `bin/deploy-heroku my-budee-backend-staging <commit>`. That script:
+   - backs up the staging database, if the commit adds migrations the app hasn't run (see [Backups](#backups));
    - pushes the commit to the staging app, which builds it;
    - waits for Heroku's release phase, which runs `bin/rails db:migrate` (see the `Procfile`) before the new code takes traffic;
    - checks `GET /status` for about two minutes, until it reports the new commit;
    - if it never does, rolls the app back to the previous release and fails the job.
 
-If RSpec fails, the deploy job doesn't run and staging keeps its current release.
+If RSpec fails, the deploy job doesn't run and staging keeps its current release. If the backup fails, the script stops before pushing, and staging also keeps its current release.
 
 Deploys never cancel each other. A second merge waits for the running deploy to finish. Heroku's own automatic deploys are switched off on both apps, so only this job deploys staging.
 
@@ -29,7 +30,7 @@ Deploys never cancel each other. A second merge waits for the running deploy to 
 
 It doesn't yet. Production keeps running the code it was last deployed with until it moves to a supported stack (#74). Merging `staging` into `main` runs CI but deploys nothing.
 
-This guide will be updated when #74 adds production deploys.
+This guide will be updated when #74 adds production deploys. They will use the same script, so production gets the same backup before migrations.
 
 ## Migrations
 
@@ -46,6 +47,23 @@ Renaming or removing a column is not: the old code would fail as soon as the mig
 5. **Drop the old column.** Once no release you might roll back to uses it, remove it in a later deploy.
 
 To remove a column without replacing it, only steps 4 and 5 apply.
+
+### Checking that migrations can be reversed
+
+CI runs `bin/check-migrations` on every PR and push. It checks only the migrations added since the base commit, because several 2019–2020 migrations use `change_column` and can't be reversed. Starting from the base branch's schema, it:
+
+1. runs each new migration, oldest first;
+2. checks that the result matches the committed `db/schema.rb`;
+3. reverses them newest first, checking that each one restores the schema from before it ran;
+4. runs them all again.
+
+If any step fails, CI fails and names the migration. A PR that adds no migrations passes without running anything.
+
+To run it locally against the test database, which it empties:
+
+```bash
+bin/check-migrations origin/staging
+```
 
 ## Seeding staging
 
@@ -84,7 +102,25 @@ heroku maintenance:off -a my-budee-backend-staging
 
 Then check that `GET /status` reports the old commit and a working database.
 
-A CI check that every new migration can be reversed, and a database backup before each deploy that adds migrations, are planned in #108.
+## Backups
+
+`bin/deploy-heroku` captures a backup before any deploy that adds migrations. It compares `db/migrate` in the new commit with the commit the app runs now, which it reads from the current release on Heroku. If it can't tell which commit that is, it takes the backup anyway. The deploy log names the backup, for example `Backing up DATABASE to b003... done`. Deploys without new migrations take no backup.
+
+The Essential plans keep 5 manual backups. Each new capture deletes the oldest one, so after a few deploys with migrations, older backups are gone. To keep one, download it first:
+
+```bash
+heroku pg:backups -a my-budee-backend-staging
+heroku pg:backups:download b003 -a my-budee-backend-staging
+```
+
+Restoring a backup **deletes everything in the database** and replaces it with the backup, including anything written since it was taken. Only restore when losing those writes is better than keeping the current data, for example after a migration that destroyed data. Roll the code back first, so the app runs code that matches the restored schema, and put the app in maintenance mode while you restore:
+
+```bash
+heroku maintenance:on -a my-budee-backend-staging
+heroku rollback v<number> -a my-budee-backend-staging
+heroku pg:backups:restore b003 DATABASE_URL -a my-budee-backend-staging
+heroku maintenance:off -a my-budee-backend-staging
+```
 
 ## Secrets
 
