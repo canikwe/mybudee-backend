@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Checks the migrations added since <base>: each one must run, reverse back to
+# the schema it started from, and run again. The final schema must match
+# db/schema.rb.
+#
+# Only added migrations are checked. Several older ones use change_column and
+# can't be reversed, so rolling back every migration would always fail.
+#
+# Usage: bin/check-migrations <base-commit>
+# Uses the test database and replaces what's in it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+base="${1:?Usage: bin/check-migrations <base-commit>}"
+export RAILS_ENV=test
+# Spring could serve a preloaded app with stale state between runs.
+export DISABLE_SPRING=1
+
+work=tmp/check-migrations
+rm -rf "$work"
+mkdir -p "$work"
+
+error() {
+  local file="$1" message="$2"
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "::error file=${file}::${message}"
+  else
+    echo "Error: ${file}: ${message}" >&2
+  fi
+}
+
+# Migrations write their own schema dump. Send it to a scratch file, so the
+# committed db/schema.rb is never touched.
+rails_db() { SCHEMA="${work}/scratch.rb" bin/rails "$@"; }
+dump() { SCHEMA="$1" bin/rails db:schema:dump; }
+# Leaves out the comments and the schema version, which differ between
+# otherwise equal dumps.
+same_schema() {
+  diff -u <(grep -v -e '^#' -e 'ActiveRecord::Schema.*define' "$1") \
+    <(grep -v -e '^#' -e 'ActiveRecord::Schema.*define' "$2")
+}
+
+if ! merge_base=$(git merge-base "$base" HEAD); then
+  error db/migrate "Can't find ${base} in this checkout's history, so can't tell which migrations are new. Fetch full history (fetch-depth: 0)."
+  exit 1
+fi
+files=()
+while IFS= read -r file; do
+  files+=("$file")
+done < <(git diff --name-only --no-renames --diff-filter=A "$merge_base" HEAD -- 'db/migrate/*.rb' | sort)
+
+if [ "${#files[@]}" -eq 0 ]; then
+  echo "No migrations added since ${base}. Nothing to check."
+  exit 0
+fi
+
+versions=()
+for file in "${files[@]}"; do
+  versions+=("$(basename "$file" | cut -d_ -f1)")
+done
+
+echo "Checking ${#files[@]} added migration(s):"
+printf '  %s\n' "${files[@]}"
+
+# Whatever happens, leave the test database as db/schema.rb defines it.
+trap 'bin/rails db:schema:load >/dev/null' EXIT
+
+# Start from the base branch's schema. Loading it marks every migration file up
+# to its version as run, which can include an added migration with an older
+# timestamp, so unmark the added ones.
+git show "${merge_base}:db/schema.rb" > "${work}/base.rb"
+SCHEMA="${work}/base.rb" bin/rails db:schema:load
+bin/rails runner 'ActiveRecord::SchemaMigration.where(version: ARGV).delete_all' "${versions[@]}"
+dump "${work}/0.rb"
+
+# Run each migration, keeping the schema after it.
+for i in "${!files[@]}"; do
+  if ! rails_db db:migrate:up VERSION="${versions[$i]}"; then
+    error "${files[$i]}" "This migration failed to run."
+    exit 1
+  fi
+  dump "${work}/$((i + 1)).rb"
+done
+
+last="${work}/${#files[@]}.rb"
+if ! same_schema db/schema.rb "$last"; then
+  error db/schema.rb "db/schema.rb doesn't match the schema the migrations produce. Run bin/rails db:migrate and commit db/schema.rb."
+  exit 1
+fi
+
+# Reverse them newest first. Each must restore the schema from before it ran.
+for ((i = ${#files[@]} - 1; i >= 0; i--)); do
+  if ! rails_db db:migrate:down VERSION="${versions[$i]}"; then
+    error "${files[$i]}" "This migration can't be reversed. Write a down method, or use reversible commands in change."
+    exit 1
+  fi
+  dump "${work}/down.rb"
+  if ! same_schema "${work}/${i}.rb" "${work}/down.rb"; then
+    error "${files[$i]}" "Reversing this migration doesn't restore the schema from before it ran (diff above)."
+    exit 1
+  fi
+done
+
+# Run them again, as a deploy after a rollback would.
+if ! rails_db db:migrate; then
+  error "${files[0]}" "The migrations failed to run again after being reversed."
+  exit 1
+fi
+dump "${work}/again.rb"
+if ! same_schema "$last" "${work}/again.rb"; then
+  error "${files[0]}" "Running the migrations again after reversing them gives a different schema (diff above)."
+  exit 1
+fi
+
+echo "All ${#files[@]} added migration(s) run, reverse cleanly and run again."
