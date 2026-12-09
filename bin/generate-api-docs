@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Regenerates docs/api/openapi.yaml from the request specs.
+#
+# It writes a fresh file to tmp/ and only then replaces the committed one.
+# Generating into the existing file would merge with it, and keep responses
+# that no spec records any more.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+fresh=tmp/openapi.yaml
+rm -f "$fresh"
+OPENAPI=1 OPENAPI_PATH="$fresh" bundle exec rspec
+mv "$fresh" docs/api/openapi.yaml
+echo "Wrote docs/api/openapi.yaml"

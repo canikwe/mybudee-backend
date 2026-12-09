@@ -12,7 +12,14 @@ RSpec.describe 'API docs', type: :request, openapi: false do
   end
 
   describe 'Try it out' do
-    after { ApiDocs.configure_ui(Rswag::Ui.config) }
+    # Put back the settings saved before the example. Recalculating them here
+    # would still see the production stub, which is removed after this hook.
+    around do |example|
+      saved = Rswag::Ui.config.config_object.deep_dup
+      example.run
+    ensure
+      Rswag::Ui.config.config_object = saved
+    end
 
     it 'is offered outside production' do
       get '/api-docs/index.html'

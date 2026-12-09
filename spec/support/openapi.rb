@@ -1,7 +1,7 @@
-# Writes docs/api/openapi.yaml from the request specs. It only runs with
-# OPENAPI=1, so a plain `bundle exec rspec` leaves the file alone:
-#
-#   OPENAPI=1 bundle exec rspec
+# Writes the OpenAPI file from the request specs. It only runs with
+# OPENAPI=1, so a plain `bundle exec rspec` leaves the file alone. Use
+# bin/generate-api-docs, which writes a fresh file (to OPENAPI_PATH) and then
+# replaces docs/api/openapi.yaml.
 #
 # CI regenerates the file and fails if it differs from the committed one.
 return unless ENV['OPENAPI']
@@ -63,14 +63,14 @@ module OpenAPIDocs
   end
 end
 
-RSpec::OpenAPI.path = 'docs/api/openapi.yaml'
+RSpec::OpenAPI.path = ENV.fetch('OPENAPI_PATH', 'docs/api/openapi.yaml')
 RSpec::OpenAPI.title = 'myBudee API'
 RSpec::OpenAPI.application_version = 'v1'
 RSpec::OpenAPI.openapi_version = '3.0.3'
 RSpec::OpenAPI.comment = <<~COMMENT
   Generated from the request specs by rspec-openapi. Don't edit by hand;
   regenerate with:
-    OPENAPI=1 bundle exec rspec
+    bin/generate-api-docs
 COMMENT
 
 # Relative, so the Swagger UI on each environment sends requests to that

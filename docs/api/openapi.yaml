@@ -1,6 +1,6 @@
 # Generated from the request specs by rspec-openapi. Don't edit by hand;
 # regenerate with:
-#   OPENAPI=1 bundle exec rspec
+#   bin/generate-api-docs
 ---
 openapi: 3.0.3
 info:
@@ -169,10 +169,14 @@ paths:
               properties:
                 contact:
                   properties:
+                    details:
+                      type: string
                     first_name:
                       type: string
-                  required:
-                  - first_name
+                    kind:
+                      type: string
+                    last_name:
+                      type: string
                   type: object
               required:
               - contact
@@ -823,12 +827,26 @@ paths:
               properties:
                 reminder:
                   properties:
+                    contact_id:
+                      type: integer
                     current:
                       type: string
+                    end_date:
+                      type: string
+                    interval:
+                      type: integer
                     msg:
                       type: string
+                    period:
+                      type: string
+                    priority:
+                      type: integer
+                    recurring:
+                      type: boolean
                     snoozed:
                       type: boolean
+                    start_date:
+                      type: string
                   type: object
               required:
               - reminder
@@ -1174,10 +1192,18 @@ paths:
               properties:
                 user:
                   properties:
+                    avatar:
+                      type: string
                     bio:
                       type: string
-                  required:
-                  - bio
+                    email:
+                      type: string
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    username:
+                      type: string
                   type: object
               required:
               - user

@@ -54,7 +54,7 @@ Swagger UI for the API is at `/api-docs` on each environment, such as [localhost
 The docs come from [`docs/api/openapi.yaml`](docs/api/openapi.yaml), which the request specs generate. After changing a route, or what it accepts or returns, regenerate the file and commit it:
 
 ```bash
-OPENAPI=1 bundle exec rspec
+bin/generate-api-docs
 ```
 
 CI fails when the committed file doesn't match the specs.
