@@ -78,6 +78,15 @@ module OpenAPIDocs
       existing = schemas.dig(name.to_sym, :properties)
       found[name] << existing.slice(*fields(name)) if existing
     end
+    # A run of only some specs can point to a resource it never saw, such as
+    # the empty contacts in a login response. Build those from their
+    # serializers alone, and the resources they include.
+    loop do
+      missing = (referenced(spec[:paths]) + found.keys.flat_map { |name| included(name) }).uniq - found.keys
+      break if missing.empty?
+
+      missing.each { |name| found[name] }
+    end
     built = found.keys.to_h { |name| [name.to_sym, resource_schema(name, found[name])] }
     spec[:components][:schemas] = schemas.merge(built)
     %i[paths components].each { |key| spec[key] = deep_sort(spec[key]) if spec.key?(key) }
@@ -134,16 +143,42 @@ module OpenAPIDocs
       values = seen.filter_map { |properties| properties[field] }
       typed = values.select { |value| value.key?(:type) || value.key?(:'$ref') }
                     .max_by { |value| [value.key?(:items) && value[:items].any? ? 1 : 0, value.to_s] }
-      property = (typed || { type: column_type(name, field) }).except(:nullable)
-      property[:nullable] = true if values.empty? || values.any? { |value| value[:nullable] }
+      property = (typed || unseen_field(name, field)).except(:nullable)
+      # nullable needs a type beside it, which a field never seen may not have.
+      if property.key?(:type) && (values.empty? || values.any? { |value| value[:nullable] })
+        property[:nullable] = true
+      end
       property[:enum] = ENUMS.dig(name, field) if ENUMS.dig(name, field)
       [field, property]
     end
     { type: 'object', properties: properties, required: fields(name).map(&:to_s).sort }
   end
 
-  def column_type(name, field)
-    COLUMN_TYPES.fetch(name.constantize.columns_hash.fetch(field.to_s).type)
+  # The schema for a field no response showed with a value: an included
+  # resource, the database column's type, or else any type.
+  def unseen_field(name, field)
+    return { type: 'array', items: ref(COLLECTIONS.fetch(field)) } if included(name).include?(COLLECTIONS[field])
+
+    column = name.constantize.columns_hash[field.to_s]
+    column ? { type: COLUMN_TYPES.fetch(column.type) } : {}
+  end
+
+  # The resources a resource's serializer includes, such as a contact's
+  # encounters.
+  def included(name)
+    "#{name}Serializer".constantize._reflections.keys.filter_map { |key| COLLECTIONS[key.to_sym] }
+  end
+
+  # The resources a part of the spec points to.
+  def referenced(value)
+    case value
+    when Hash
+      value.flat_map do |key, child|
+        key == :'$ref' ? RESOURCES & [child.to_s.delete_prefix('#/components/schemas/')] : referenced(child)
+      end
+    when Array then value.flat_map { |child| referenced(child) }
+    else []
+    end
   end
 
   # Request bodies stay inline, because create and update take different
