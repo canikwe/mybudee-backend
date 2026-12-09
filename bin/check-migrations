@@ -33,11 +33,23 @@ error() {
 # committed db/schema.rb is never touched.
 rails_db() { SCHEMA="${work}/scratch.rb" bin/rails "$@"; }
 dump() { SCHEMA="$1" bin/rails db:schema:dump; }
-# Leaves out the comments and the schema version, which differ between
-# otherwise equal dumps.
+# Compares two schema dumps. Column order is ignored, because a column added
+# to an existing table lands at the end, wherever it sits in the committed
+# file. Comments are left out. So is the schema version, unless the third
+# argument is "version": it changes as migrations are reversed, but the
+# committed file must still name the newest one.
+normalize() {
+  ruby -e '
+    keep_version = ARGV[1] == "version"
+    lines = File.readlines(ARGV[0]).reject do |line|
+      line.start_with?("#") || (!keep_version && line.include?("ActiveRecord::Schema"))
+    end
+    lines.slice_when { |a, b| a.start_with?("    t.") != b.start_with?("    t.") }
+         .each { |chunk| puts(chunk.first.start_with?("    t.") ? chunk.sort : chunk) }
+  ' "$1" "${2:-}"
+}
 same_schema() {
-  diff -u <(grep -v -e '^#' -e 'ActiveRecord::Schema.*define' "$1") \
-    <(grep -v -e '^#' -e 'ActiveRecord::Schema.*define' "$2")
+  diff -u <(normalize "$1" "${3:-}") <(normalize "$2" "${3:-}")
 }
 
 if ! merge_base=$(git merge-base "$base" HEAD); then
@@ -63,12 +75,15 @@ echo "Checking ${#files[@]} added migration(s):"
 printf '  %s\n' "${files[@]}"
 
 # Whatever happens, leave the test database as db/schema.rb defines it.
-trap 'bin/rails db:schema:load >/dev/null' EXIT
+# db:purge empties it first: loading a schema only replaces the tables that
+# schema names, so a table from a new migration would otherwise stay.
+trap 'bin/rails db:purge && bin/rails db:schema:load >/dev/null' EXIT
 
-# Start from the base branch's schema. Loading it marks every migration file up
-# to its version as run, which can include an added migration with an older
-# timestamp, so unmark the added ones.
+# Start from the base branch's schema, in an empty database. Loading it marks
+# every migration file up to its version as run, which can include an added
+# migration with an older timestamp, so unmark the added ones.
 git show "${merge_base}:db/schema.rb" > "${work}/base.rb"
+bin/rails db:purge
 SCHEMA="${work}/base.rb" bin/rails db:schema:load
 bin/rails runner 'ActiveRecord::SchemaMigration.where(version: ARGV).delete_all' "${versions[@]}"
 dump "${work}/0.rb"
@@ -83,7 +98,7 @@ for i in "${!files[@]}"; do
 done
 
 last="${work}/${#files[@]}.rb"
-if ! same_schema db/schema.rb "$last"; then
+if ! same_schema db/schema.rb "$last" version; then
   error db/schema.rb "db/schema.rb doesn't match the schema the migrations produce. Run bin/rails db:migrate and commit db/schema.rb."
   exit 1
 fi
