@@ -48,6 +48,8 @@ paths:
                 - properties:
                     message:
                       type: string
+                  required:
+                  - message
                   type: object
           description: OK
         '401':

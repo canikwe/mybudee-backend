@@ -69,7 +69,17 @@ module OpenAPIDocs
     end
 
     spec[:components] ||= {}
-    spec[:components][:schemas] = found.keys.to_h { |name| [name.to_sym, resource_schema(name, found[name])] }
+    # When the specs write into an existing file (OPENAPI=1 without
+    # bin/generate-api-docs), its responses already point to these schemas,
+    # and rspec-openapi has merged what it recorded into them. Rebuild them
+    # from that too, so no $ref is left without its schema.
+    schemas = spec[:components][:schemas] || {}
+    RESOURCES.each do |name|
+      existing = schemas.dig(name.to_sym, :properties)
+      found[name] << existing.slice(*fields(name)) if existing
+    end
+    built = found.keys.to_h { |name| [name.to_sym, resource_schema(name, found[name])] }
+    spec[:components][:schemas] = schemas.merge(built)
     %i[paths components].each { |key| spec[key] = deep_sort(spec[key]) if spec.key?(key) }
   end
 
@@ -99,7 +109,10 @@ module OpenAPIDocs
       extra = properties.except(*fields(name))
       # POST /api/v1/contacts answers 200 with either the contact or an
       # error message, and the specs record both under one schema.
-      extra.empty? ? ref(name) : { oneOf: [ref(name), { type: 'object', properties: extra }] }
+      return ref(name) if extra.empty?
+
+      # Requiring the extra fields keeps a resource from matching both.
+      { oneOf: [ref(name), { type: 'object', properties: extra, required: extra.keys.map(&:to_s).sort }] }
     else
       schema
     end
