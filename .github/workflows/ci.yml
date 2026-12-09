@@ -72,8 +72,17 @@ jobs:
       - name: Set up database
         run: bin/rails db:create db:schema:load
 
+      # Also regenerates docs/api/openapi.yaml from the request specs, from
+      # scratch. See bin/generate-api-docs.
       - name: Run RSpec
-        run: bundle exec rspec
+        run: bin/generate-api-docs
+
+      - name: Check the API docs are up to date
+        run: |
+          if ! git diff --exit-code docs/api/openapi.yaml; then
+            echo "::error file=docs/api/openapi.yaml::The API docs don't match the request specs. Run bin/generate-api-docs and commit docs/api/openapi.yaml."
+            exit 1
+          fi
 
       # Uploaded even when RSpec fails, so a failing run still has its report.
       - name: Upload coverage report

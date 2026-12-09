@@ -115,6 +115,18 @@ RSpec.describe 'Users API', type: :request do
       expect(user.reload.bio).to eq('New bio')
     end
 
+    # The frontend's profile form sends these fields, without bio when it's unchanged.
+    it 'updates names, username, email and avatar without bio' do
+      patch "/api/v1/users/#{user.id}", params: {
+        user: { first_name: 'Ada', last_name: 'Lovelace', username: 'ada', email: 'ada@example.com', avatar: 'https://example.com/ada.png' }
+      }, headers: auth_headers(user), as: :json
+
+      expect(response).to have_http_status(:accepted)
+      expect(user.reload).to have_attributes(
+        first_name: 'Ada', last_name: 'Lovelace', username: 'ada', email: 'ada@example.com', avatar: 'https://example.com/ada.png'
+      )
+    end
+
     it 'updates the logged-in user even when another id is in the URL' do
       other = create(:user, bio: 'Untouched')
 

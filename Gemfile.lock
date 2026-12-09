@@ -186,6 +186,10 @@ GEM
     rspec-mocks (3.12.6)
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.12.0)
+    rspec-openapi (0.37.1)
+      actionpack (>= 5.2.0)
+      rails-dom-testing
+      rspec-core
     rspec-rails (5.0.3)
       actionpack (>= 5.2)
       activesupport (>= 5.2)
@@ -195,6 +199,12 @@ GEM
       rspec-mocks (~> 3.10)
       rspec-support (~> 3.10)
     rspec-support (3.12.1)
+    rswag-api (2.17.0)
+      activesupport (>= 5.2, < 8.2)
+      railties (>= 5.2, < 8.2)
+    rswag-ui (2.17.0)
+      actionpack (>= 5.2, < 8.2)
+      railties (>= 5.2, < 8.2)
     simplecov (0.22.0)
       docile (~> 1.1)
       simplecov-html (~> 0.11)
@@ -244,7 +254,10 @@ DEPENDENCIES
   puma (~> 4.3)
   rack-cors
   rails (~> 6.1.7)
+  rspec-openapi (~> 0.37)
   rspec-rails (~> 5.0.0)
+  rswag-api (~> 2.17)
+  rswag-ui (~> 2.17)
   simplecov (~> 0.22)
   spring
   spring-watcher-listen (~> 2.0.0)

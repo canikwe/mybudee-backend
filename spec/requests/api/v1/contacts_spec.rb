@@ -73,6 +73,15 @@ RSpec.describe 'Contacts API', type: :request do
       expect(contact.reload.first_name).to eq('Al')
     end
 
+    # The frontend's edit form sends these fields; any of them can be sent alone.
+    it 'updates last_name, kind and details without first_name' do
+      patch "/api/v1/contacts/#{contact.id}", params: { contact: { last_name: 'Diddley', kind: 'Family', details: 'Guitarist' } },
+                                              headers: auth_headers(user), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(contact.reload).to have_attributes(first_name: 'Bo', last_name: 'Diddley', kind: 'Family', details: 'Guitarist')
+    end
+
     it "RULE-045: updates another user's contact", :legacy_defect do
       theirs = create(:contact, first_name: 'Theirs')
 

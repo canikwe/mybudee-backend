@@ -1,6 +1,9 @@
 require 'simplecov'
 SimpleCov.start 'rails' do
   enable_coverage :branch
+  # A run with its own name is merged into the report instead of replacing
+  # it. bin/generate-api-docs runs RSpec twice.
+  command_name ENV['SIMPLECOV_COMMAND_NAME'] if ENV['SIMPLECOV_COMMAND_NAME']
 end
 
 require 'pry-byebug'

@@ -148,6 +148,27 @@ RSpec.describe 'Reminders API', type: :request do
       expect(json['msg']).to eq('text')
     end
 
+    # The frontend's edit form sends the schedule as well as the message.
+    it 'updates the schedule, priority and contact without a message' do
+      other_contact = create(:contact, user: user)
+
+      travel_to(Date.new(2026, 11, 22)) do
+        patch "/api/v1/reminders/#{reminder.id}", params: {
+          reminder: {
+            start_date: '2026-12-01', end_date: '2027-06-01', interval: 2, period: 'monthly',
+            recurring: true, priority: 3, contact_id: other_contact.id
+          }
+        }, headers: auth_headers(user), as: :json
+      end
+
+      expect(response).to have_http_status(:accepted)
+      expect(reminder.reload).to have_attributes(
+        msg: 'call', interval: 2, period: 'monthly', recurring: true, priority: 3, contact_id: other_contact.id
+      )
+      expect(reminder.start_date.to_date).to eq(Date.new(2026, 12, 1))
+      expect(reminder.end_date.to_date).to eq(Date.new(2027, 6, 1))
+    end
+
     it "RULE-045: updates another user's reminder", :legacy_defect do
       theirs = create(:reminder, msg: 'call')
 

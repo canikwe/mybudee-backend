@@ -1,0 +1,1324 @@
+# Generated from the request specs by rspec-openapi. Don't edit by hand;
+# regenerate with:
+#   bin/generate-api-docs
+---
+openapi: 3.0.3
+info:
+  title: myBudee API
+  version: v1
+servers:
+- url: "/"
+paths:
+  "/api/v1/contacts":
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                contact:
+                  properties:
+                    avatar:
+                      type: string
+                    details:
+                      type: string
+                    first_name:
+                      type: string
+                    kind:
+                      type: string
+                    last_name:
+                      type: string
+                    user_id:
+                      type: integer
+                  required:
+                  - first_name
+                  - user_id
+                  type: object
+              required:
+              - contact
+              type: object
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  created_at:
+                    type: string
+                  details:
+                    nullable: true
+                    type: string
+                  encounters:
+                    items: {}
+                    type: array
+                  first_name:
+                    type: string
+                  friend_id:
+                    type: integer
+                  id:
+                    type: integer
+                  kind:
+                    nullable: true
+                    type: string
+                  last_name:
+                    nullable: true
+                    type: string
+                  message:
+                    type: string
+                  name:
+                    type: string
+                  updated_at:
+                    type: string
+                type: object
+          description: OK
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: create
+      tags:
+      - Contacts
+  "/api/v1/contacts/{id}":
+    delete:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  created_at:
+                    type: string
+                  details:
+                    type: string
+                  encounters:
+                    items: {}
+                    type: array
+                  first_name:
+                    type: string
+                  friend_id:
+                    type: integer
+                  id:
+                    type: integer
+                  kind:
+                    type: string
+                  last_name:
+                    type: string
+                  name:
+                    type: string
+                  updated_at:
+                    type: string
+                required:
+                - id
+                - name
+                - first_name
+                - last_name
+                - friend_id
+                - kind
+                - details
+                - created_at
+                - updated_at
+                - encounters
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: destroy
+      tags:
+      - Contacts
+    patch:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                contact:
+                  properties:
+                    details:
+                      type: string
+                    first_name:
+                      type: string
+                    kind:
+                      type: string
+                    last_name:
+                      type: string
+                  type: object
+              required:
+              - contact
+              type: object
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  created_at:
+                    type: string
+                  details:
+                    type: string
+                  encounters:
+                    items: {}
+                    type: array
+                  first_name:
+                    type: string
+                  friend_id:
+                    type: integer
+                  id:
+                    type: integer
+                  kind:
+                    type: string
+                  last_name:
+                    type: string
+                  name:
+                    type: string
+                  updated_at:
+                    type: string
+                required:
+                - id
+                - name
+                - first_name
+                - last_name
+                - friend_id
+                - kind
+                - details
+                - created_at
+                - updated_at
+                - encounters
+                type: object
+          description: OK
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: update
+      tags:
+      - Contacts
+  "/api/v1/encounters":
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                encounter:
+                  properties:
+                    contact_id:
+                      type: integer
+                    date:
+                      type: string
+                    details:
+                      type: string
+                    rating:
+                      type: integer
+                    reminder_id:
+                      type: integer
+                    verb:
+                      type: string
+                  required:
+                  - contact_id
+                  - verb
+                  - details
+                  - rating
+                  - date
+                  type: object
+              required:
+              - encounter
+              type: object
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                properties:
+                  contact_id:
+                    type: integer
+                  date:
+                    type: string
+                  details:
+                    type: string
+                  id:
+                    type: integer
+                  rating:
+                    type: integer
+                  reminder_id:
+                    nullable: true
+                    type: integer
+                  verb:
+                    type: string
+                required:
+                - id
+                - contact_id
+                - reminder_id
+                - verb
+                - details
+                - rating
+                - date
+                type: object
+          description: Created
+        '406':
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    items:
+                      type: string
+                    type: array
+                required:
+                - message
+                type: object
+          description: Not Acceptable
+      summary: create
+      tags:
+      - Encounters
+  "/api/v1/encounters/{id}":
+    delete:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  contact_id:
+                    type: integer
+                  date:
+                    type: string
+                  details:
+                    type: string
+                  id:
+                    type: integer
+                  rating:
+                    type: integer
+                  reminder_id:
+                    nullable: true
+                  verb:
+                    type: string
+                required:
+                - id
+                - contact_id
+                - reminder_id
+                - verb
+                - details
+                - rating
+                - date
+                type: object
+          description: Accepted
+      summary: destroy
+      tags:
+      - Encounters
+  "/api/v1/login":
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                user:
+                  properties:
+                    password:
+                      type: string
+                    username:
+                      nullable: true
+                      type: string
+                  required:
+                  - username
+                  - password
+                  type: object
+              required:
+              - user
+              type: object
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  authenticated:
+                    type: boolean
+                  contacts:
+                    items: {}
+                    type: array
+                  message:
+                    type: string
+                  reminders:
+                    items: {}
+                    type: array
+                  token:
+                    type: string
+                  user:
+                    properties:
+                      avatar:
+                        nullable: true
+                      bio:
+                        type: string
+                      email:
+                        type: string
+                      first_name:
+                        type: string
+                      id:
+                        type: integer
+                      last_name:
+                        type: string
+                      name:
+                        type: string
+                      splash_image:
+                        nullable: true
+                      username:
+                        nullable: true
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - first_name
+                    - last_name
+                    - avatar
+                    - bio
+                    - email
+                    - username
+                    - splash_image
+                    type: object
+                required:
+                - message
+                - user
+                - reminders
+                - contacts
+                - token
+                - authenticated
+                type: object
+          description: Accepted
+        '406':
+          content:
+            application/json:
+              schema:
+                properties:
+                  authenticated:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - message
+                - authenticated
+                type: object
+          description: Not Acceptable
+      summary: create
+      tags:
+      - Auth
+  "/api/v1/profile":
+    get:
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  contacts:
+                    items:
+                      properties:
+                        created_at:
+                          type: string
+                        details:
+                          type: string
+                        encounters:
+                          items:
+                            properties:
+                              contact_id:
+                                type: integer
+                              date:
+                                type: string
+                              details:
+                                type: string
+                              id:
+                                type: integer
+                              rating:
+                                type: integer
+                              reminder_id:
+                                nullable: true
+                              verb:
+                                type: string
+                            required:
+                            - id
+                            - contact_id
+                            - reminder_id
+                            - verb
+                            - details
+                            - rating
+                            - date
+                            type: object
+                          type: array
+                        first_name:
+                          type: string
+                        friend_id:
+                          type: integer
+                        id:
+                          type: integer
+                        kind:
+                          type: string
+                        last_name:
+                          type: string
+                        name:
+                          type: string
+                        updated_at:
+                          type: string
+                      required:
+                      - id
+                      - name
+                      - first_name
+                      - last_name
+                      - friend_id
+                      - kind
+                      - details
+                      - created_at
+                      - updated_at
+                      - encounters
+                      type: object
+                    type: array
+                  reminders:
+                    items:
+                      properties:
+                        contact_id:
+                          type: integer
+                        contact_name:
+                          type: string
+                        current:
+                          nullable: true
+                          type: string
+                        end_date:
+                          type: string
+                        expired:
+                          type: boolean
+                        id:
+                          type: integer
+                        interval:
+                          type: integer
+                        match:
+                          type: boolean
+                        msg:
+                          type: string
+                        period:
+                          type: string
+                        priority:
+                          type: integer
+                        recurring:
+                          type: boolean
+                        snoozed:
+                          type: boolean
+                        start_date:
+                          type: string
+                      required:
+                      - id
+                      - msg
+                      - start_date
+                      - interval
+                      - period
+                      - snoozed
+                      - current
+                      - contact_id
+                      - recurring
+                      - match
+                      - end_date
+                      - priority
+                      - expired
+                      - contact_name
+                      type: object
+                    type: array
+                  user:
+                    properties:
+                      avatar:
+                        nullable: true
+                        type: string
+                      bio:
+                        type: string
+                      email:
+                        type: string
+                      first_name:
+                        type: string
+                      id:
+                        type: integer
+                      last_name:
+                        type: string
+                      name:
+                        type: string
+                      splash_image:
+                        nullable: true
+                      username:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - first_name
+                    - last_name
+                    - avatar
+                    - bio
+                    - email
+                    - username
+                    - splash_image
+                    type: object
+                required:
+                - user
+                - reminders
+                - contacts
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: profile
+      tags:
+      - Users
+  "/api/v1/reminders":
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                reminder:
+                  properties:
+                    contact_id:
+                      type: integer
+                    end_date:
+                      type: string
+                    interval:
+                      type: integer
+                    msg:
+                      type: string
+                    period:
+                      type: string
+                    priority:
+                      type: integer
+                    recurring:
+                      type: boolean
+                    start_date:
+                      type: string
+                  required:
+                  - msg
+                  - start_date
+                  - end_date
+                  - period
+                  - interval
+                  - recurring
+                  - priority
+                  - contact_id
+                  type: object
+              required:
+              - reminder
+              type: object
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  contact_id:
+                    type: integer
+                  contact_name:
+                    type: string
+                  current:
+                    nullable: true
+                  end_date:
+                    type: string
+                  expired:
+                    type: boolean
+                  id:
+                    type: integer
+                  interval:
+                    type: integer
+                  match:
+                    type: boolean
+                  msg:
+                    type: string
+                  period:
+                    type: string
+                  priority:
+                    type: integer
+                  recurring:
+                    type: boolean
+                  snoozed:
+                    type: boolean
+                  start_date:
+                    type: string
+                required:
+                - id
+                - msg
+                - start_date
+                - interval
+                - period
+                - snoozed
+                - current
+                - contact_id
+                - recurring
+                - match
+                - end_date
+                - priority
+                - expired
+                - contact_name
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: create
+      tags:
+      - Reminders
+  "/api/v1/reminders/{id}":
+    delete:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  contact_id:
+                    type: integer
+                  contact_name:
+                    type: string
+                  current:
+                    nullable: true
+                  end_date:
+                    type: string
+                  expired:
+                    type: boolean
+                  id:
+                    type: integer
+                  interval:
+                    type: integer
+                  match:
+                    type: boolean
+                  msg:
+                    type: string
+                  period:
+                    type: string
+                  priority:
+                    type: integer
+                  recurring:
+                    type: boolean
+                  snoozed:
+                    type: boolean
+                  start_date:
+                    type: string
+                required:
+                - id
+                - msg
+                - start_date
+                - interval
+                - period
+                - snoozed
+                - current
+                - contact_id
+                - recurring
+                - match
+                - end_date
+                - priority
+                - expired
+                - contact_name
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: destroy
+      tags:
+      - Reminders
+    patch:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                reminder:
+                  properties:
+                    contact_id:
+                      type: integer
+                    current:
+                      type: string
+                    end_date:
+                      type: string
+                    interval:
+                      type: integer
+                    msg:
+                      type: string
+                    period:
+                      type: string
+                    priority:
+                      type: integer
+                    recurring:
+                      type: boolean
+                    snoozed:
+                      type: boolean
+                    start_date:
+                      type: string
+                  type: object
+              required:
+              - reminder
+              type: object
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  contact_id:
+                    type: integer
+                  contact_name:
+                    type: string
+                  current:
+                    nullable: true
+                    type: string
+                  end_date:
+                    type: string
+                  expired:
+                    type: boolean
+                  id:
+                    type: integer
+                  interval:
+                    type: integer
+                  match:
+                    type: boolean
+                  msg:
+                    type: string
+                  period:
+                    type: string
+                  priority:
+                    type: integer
+                  recurring:
+                    type: boolean
+                  snoozed:
+                    type: boolean
+                  start_date:
+                    type: string
+                required:
+                - id
+                - msg
+                - start_date
+                - interval
+                - period
+                - snoozed
+                - current
+                - contact_id
+                - recurring
+                - match
+                - end_date
+                - priority
+                - expired
+                - contact_name
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: update
+      tags:
+      - Reminders
+  "/api/v1/users":
+    get:
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                items:
+                  properties:
+                    avatar:
+                      nullable: true
+                      type: string
+                    bio:
+                      type: string
+                    email:
+                      type: string
+                    first_name:
+                      type: string
+                    id:
+                      type: integer
+                    last_name:
+                      type: string
+                    name:
+                      type: string
+                    splash_image:
+                      nullable: true
+                    username:
+                      type: string
+                  required:
+                  - id
+                  - name
+                  - first_name
+                  - last_name
+                  - avatar
+                  - bio
+                  - email
+                  - username
+                  - splash_image
+                  type: object
+                type: array
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: index
+      tags:
+      - Users
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                user:
+                  properties:
+                    email:
+                      nullable: true
+                      type: string
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    password:
+                      type: string
+                    username:
+                      nullable: true
+                      type: string
+                  required:
+                  - first_name
+                  - last_name
+                  - username
+                  - email
+                  - password
+                  type: object
+              required:
+              - user
+              type: object
+          application/x-www-form-urlencoded:
+            schema:
+              properties:
+                user:
+                  properties:
+                    bio:
+                      type: string
+                    email:
+                      type: string
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    password:
+                      type: string
+                    username:
+                      type: string
+                  required:
+                  - first_name
+                  - last_name
+                  - username
+                  - email
+                  - bio
+                  - password
+                  type: object
+              required:
+              - user
+              type: object
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  authenticated:
+                    type: boolean
+                  contacts:
+                    items: {}
+                    type: array
+                  message:
+                    type: string
+                  reminders:
+                    items: {}
+                    type: array
+                  token:
+                    type: string
+                  user:
+                    properties:
+                      avatar:
+                        nullable: true
+                      bio:
+                        nullable: true
+                        type: string
+                      email:
+                        nullable: true
+                        type: string
+                      first_name:
+                        type: string
+                      id:
+                        type: integer
+                      last_name:
+                        type: string
+                      name:
+                        type: string
+                      splash_image:
+                        nullable: true
+                      username:
+                        nullable: true
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - first_name
+                    - last_name
+                    - avatar
+                    - bio
+                    - email
+                    - username
+                    - splash_image
+                    type: object
+                required:
+                - message
+                - user
+                - reminders
+                - contacts
+                - token
+                - authenticated
+                type: object
+          description: Accepted
+        '406':
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    items:
+                      type: string
+                    type: array
+                required:
+                - message
+                type: object
+          description: Not Acceptable
+      summary: create
+      tags:
+      - Users
+  "/api/v1/users/{id}":
+    get:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  avatar:
+                    type: string
+                  bio:
+                    type: string
+                  email:
+                    type: string
+                  first_name:
+                    type: string
+                  id:
+                    type: integer
+                  last_name:
+                    type: string
+                  name:
+                    type: string
+                  splash_image:
+                    nullable: true
+                  username:
+                    type: string
+                required:
+                - id
+                - name
+                - first_name
+                - last_name
+                - avatar
+                - bio
+                - email
+                - username
+                - splash_image
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: show
+      tags:
+      - Users
+    patch:
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                user:
+                  properties:
+                    avatar:
+                      type: string
+                    bio:
+                      type: string
+                    email:
+                      type: string
+                    first_name:
+                      type: string
+                    last_name:
+                      type: string
+                    username:
+                      type: string
+                  type: object
+              required:
+              - user
+              type: object
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    type: string
+                  user:
+                    properties:
+                      avatar:
+                        type: string
+                      bio:
+                        type: string
+                      email:
+                        type: string
+                      first_name:
+                        type: string
+                      id:
+                        type: integer
+                      last_name:
+                        type: string
+                      name:
+                        type: string
+                      splash_image:
+                        nullable: true
+                      username:
+                        type: string
+                    required:
+                    - id
+                    - name
+                    - first_name
+                    - last_name
+                    - avatar
+                    - bio
+                    - email
+                    - username
+                    - splash_image
+                    type: object
+                required:
+                - message
+                - user
+                type: object
+          description: Accepted
+        '401':
+          content:
+            application/json:
+              example:
+                message: Please log in
+              schema:
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+                type: object
+          description: Unauthorized
+      security:
+      - bearerAuth: []
+      summary: update
+      tags:
+      - Users
+  "/status":
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  commit:
+                    type: string
+                  database:
+                    type: string
+                  environment:
+                    type: string
+                  status:
+                    type: string
+                required:
+                - status
+                - environment
+                - commit
+                - database
+                type: object
+          description: OK
+        '503':
+          content:
+            application/json:
+              schema:
+                properties:
+                  commit:
+                    type: string
+                  database:
+                    type: string
+                  environment:
+                    type: string
+                  status:
+                    type: string
+                required:
+                - status
+                - environment
+                - commit
+                - database
+                type: object
+          description: Service Unavailable
+      summary: show
+      tags:
+      - Status
+components:
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      description: The token from POST /api/v1/login.
+      scheme: bearer
+      type: http

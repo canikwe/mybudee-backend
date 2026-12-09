@@ -47,6 +47,18 @@ rails db:seed
 
 Type `rails s` to start the server. You should be hosting the development server on **localhost:3000**.
 
+## API docs
+
+Swagger UI for the API is at `/api-docs` on each environment, such as [localhost:3000/api-docs](http://localhost:3000/api-docs). It lists every route with its parameters, request body and response shapes, and sends requests to the environment that served it. For a protected route, log in with `POST /api/v1/login`, then paste the `token` from its response into **Authorize**. Production's docs are read-only: they have no **Try it out**, so use staging or your local server to send requests.
+
+The docs come from [`docs/api/openapi.yaml`](docs/api/openapi.yaml), which the request specs generate. After changing a route, or what it accepts or returns, regenerate the file and commit it:
+
+```bash
+bin/generate-api-docs
+```
+
+CI fails when the committed file doesn't match the specs.
+
 ## Deploying
 
 How the API reaches staging and production, and how migrations, seeds, secrets and rollbacks work, is explained in the [deployment guide](docs/deploying.md).
