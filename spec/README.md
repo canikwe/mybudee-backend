@@ -25,3 +25,13 @@ List them with:
 ```bash
 bundle exec rspec --tag legacy_defect
 ```
+
+## API docs
+
+Running with `OPENAPI=1` also writes `docs/api/openapi.yaml` from the request specs, which Swagger UI serves at `/api-docs`:
+
+```bash
+OPENAPI=1 bundle exec rspec
+```
+
+A route is shown as needing a token when a spec gets a 401 from it without one, so give every protected route a spec like that. Specs tagged `openapi: false` are left out of the file.

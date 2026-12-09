@@ -34,6 +34,10 @@ gem 'rack-cors'
 
 gem 'verbs'
 
+# Serve the OpenAPI file and Swagger UI at /api-docs
+gem 'rswag-api', '~> 2.17'
+gem 'rswag-ui', '~> 2.17'
+
 group :development, :test do
   # Call 'byebug' anywhere in the code to stop execution and get a debugger console
   gem 'byebug', platforms: [:mri, :mingw, :x64_mingw]
@@ -43,6 +47,8 @@ group :development, :test do
 end
 
 group :test do
+  # Writes docs/api/openapi.yaml from the request specs when run with OPENAPI=1
+  gem 'rspec-openapi', '~> 0.37', require: false
   gem 'simplecov', '~> 0.22', require: false
 end
 
