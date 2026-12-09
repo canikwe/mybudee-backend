@@ -60,4 +60,15 @@ RSpec.describe 'API docs', type: :request, openapi: false do
 
     expect(documented).to match_array(routes)
   end
+
+  # Generated clients name their methods after the operation IDs, which come
+  # from OpenAPIDocs::OPERATION_IDS in spec/support/openapi.rb.
+  it 'gives every route its own operation ID', :committed_docs do
+    ids = openapi['paths'].flat_map do |path, operations|
+      operations.map { |verb, operation| [operation['operationId'], "#{verb} #{path}"] }
+    end
+
+    expect(ids.select { |id, _| id.nil? }.map(&:last)).to be_empty
+    expect(ids.map(&:first).tally.select { |_, count| count > 1 }.keys).to be_empty
+  end
 end

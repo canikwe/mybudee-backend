@@ -59,6 +59,8 @@ bin/generate-api-docs
 
 CI fails when the committed file doesn't match the specs.
 
+The same file can generate a typed API client. Each route has an operation ID for its method name, and users, contacts, reminders and encounters each have one named schema. Each environment serves the file at `/api-docs/openapi.yaml`.
+
 ## Deploying
 
 How the API reaches staging and production, and how migrations, seeds, secrets and rollbacks work, is explained in the [deployment guide](docs/deploying.md).
