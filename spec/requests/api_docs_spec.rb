@@ -37,7 +37,9 @@ RSpec.describe 'API docs', type: :request, openapi: false do
     end
   end
 
-  it 'serves the OpenAPI file' do
+  # The specs tagged committed_docs read docs/api/openapi.yaml, so
+  # bin/generate-api-docs runs them after it writes a fresh copy.
+  it 'serves the OpenAPI file', :committed_docs do
     get '/api-docs/openapi.yaml'
 
     expect(response).to have_http_status(:ok)
@@ -46,7 +48,7 @@ RSpec.describe 'API docs', type: :request, openapi: false do
 
   # `resources` routes PUT to the same action as PATCH, so the PATCH entry
   # covers both.
-  it 'documents every API route' do
+  it 'documents every API route', :committed_docs do
     routes = Rails.application.routes.routes.filter_map do |route|
       path = route.path.spec.to_s.delete_suffix('(.:format)')
       next unless path == '/status' || path.start_with?('/api/')

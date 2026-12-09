@@ -34,4 +34,4 @@ bundle exec rspec --tag legacy_defect
 bin/generate-api-docs
 ```
 
-A route is shown as needing a token when a spec gets a 401 from it without one, so give every protected route a spec like that. Specs tagged `openapi: false` are left out of the file.
+A route is shown as needing a token when a spec gets a 401 from it without one, so give every protected route a spec like that. Specs tagged `openapi: false` are left out of the file. Specs tagged `committed_docs` check the committed file, so the script runs them after it writes the fresh one.

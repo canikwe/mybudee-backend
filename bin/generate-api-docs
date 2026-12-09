@@ -15,8 +15,12 @@ RAILS_ENV=test bin/rails runner '
   abort "The test database has rows in #{left.join(", ")}. Empty it first, for example with: RAILS_ENV=test bin/rails db:schema:load" if left.any?
 '
 
+# The specs tagged committed_docs check the committed file, so they would
+# fail on a stale copy before the fresh one is written. Run everything else,
+# install the fresh file, then run those against it.
 fresh=tmp/openapi.yaml
 rm -f "$fresh"
-OPENAPI=1 OPENAPI_PATH="$fresh" bundle exec rspec
+OPENAPI=1 OPENAPI_PATH="$fresh" bundle exec rspec --tag '~committed_docs'
 mv "$fresh" docs/api/openapi.yaml
 echo "Wrote docs/api/openapi.yaml"
+SIMPLECOV_COMMAND_NAME='RSpec (committed docs)' bundle exec rspec --tag committed_docs
