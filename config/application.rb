@@ -24,6 +24,11 @@ module MyNetworkBackend
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 6.1
 
+    # Rails 7.0 default: turn off the legacy XSS filter in browsers. Set here because
+    # new_framework_defaults_7_0.rb loads too late to change response headers.
+    # Removed when load_defaults moves to 7.0.
+    config.action_dispatch.default_headers["X-XSS-Protection"] = "0"
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
