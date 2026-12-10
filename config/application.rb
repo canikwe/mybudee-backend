@@ -29,6 +29,11 @@ module MyNetworkBackend
     # Removed when load_defaults moves to 7.0.
     config.action_dispatch.default_headers["X-XSS-Protection"] = "0"
 
+    # Rails 7.0 default: request.content_type returns the whole Content-Type header. Set
+    # here because new_framework_defaults_7_0.rb loads too late to change requests.
+    # Removed when load_defaults moves to 7.0.
+    config.action_dispatch.return_only_request_media_type_on_content_type = false
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
