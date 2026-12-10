@@ -28,6 +28,11 @@ module MyNetworkBackend
     # Removed when load_defaults moves to 7.1.
     config.add_autoload_paths_to_load_path = false
 
+    # Rails 7.1 default: drop the X-Download-Options header, which only Internet Explorer
+    # used. Set here because new_framework_defaults_7_1.rb loads too late to change
+    # response headers. Removed when load_defaults moves to 7.1.
+    config.action_dispatch.default_headers.delete("X-Download-Options")
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
