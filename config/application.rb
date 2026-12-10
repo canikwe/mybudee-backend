@@ -22,20 +22,7 @@ Bundler.require(*Rails.groups)
 module MyNetworkBackend
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 7.0
-
-    # Rails 7.1 default: don't add autoloaded paths to $LOAD_PATH.
-    # Removed when load_defaults moves to 7.1.
-    config.add_autoload_paths_to_load_path = false
-
-    # Rails 7.1 default: drop the X-Download-Options header, which only Internet Explorer
-    # used. Set here because new_framework_defaults_7_1.rb loads too late to change
-    # response headers. Removed when load_defaults moves to 7.1.
-    config.action_dispatch.default_headers.delete("X-Download-Options")
-
-    # Write cache entries in the Rails 7.1 format. Rails 7.0 can't read them.
-    # Removed when load_defaults moves to 7.1.
-    config.active_support.cache_format_version = 7.1
+    config.load_defaults 7.1
 
     # Configuration for the application, engines, and railties goes here.
     #
