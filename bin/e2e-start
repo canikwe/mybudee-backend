@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Entrypoint of the e2e image (see Dockerfile and docs/e2e-image.md): starts
+# the bundled Postgres, loads the schema and spec/e2e/seed.rb, then runs the
+# API on $PORT. Exits with an error that names what is missing when the image
+# is started without its secret or its database.
+set -euo pipefail
+
+fail() {
+  echo "e2e-start: $*" >&2
+  exit 1
+}
+
+if [ -z "${RAILS_MASTER_KEY:-}" ]; then
+  fail "RAILS_MASTER_KEY is not set. The API reads its JWT secret from config/credentials.yml.enc and needs this key to decrypt it: docker run -e RAILS_MASTER_KEY ..."
+fi
+
+# Rails decrypts the credentials while it boots, so check the key first, with
+# no Rails, to give a clear error. Errors print only their class: a message
+# could include the decrypted credentials.
+bundle exec ruby -e '
+  begin
+    require "active_support"
+    require "active_support/core_ext/hash/keys"
+    require "active_support/encrypted_configuration"
+    credentials = ActiveSupport::EncryptedConfiguration.new(
+      config_path: "config/credentials.yml.enc", key_path: "/dev/null",
+      env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true
+    )
+    secret = credentials.config[:JWT_secret]
+  rescue ActiveSupport::MessageEncryptor::InvalidMessage, ActiveSupport::EncryptedFile::InvalidKeyLengthError
+    abort "e2e-start: RAILS_MASTER_KEY does not decrypt config/credentials.yml.enc."
+  rescue Exception => e
+    abort "e2e-start: could not read config/credentials.yml.enc (#{e.class})."
+  end
+  abort "e2e-start: config/credentials.yml.enc has no JWT_secret." if secret.to_s.empty?
+'
+
+pg_log=/var/lib/mybudee-e2e/postgres.log
+if ! pg_ctl start --wait --timeout=30 --log="$pg_log" >/dev/null; then
+  cat "$pg_log" >&2 || true
+  fail "the bundled Postgres did not start; its log is above."
+fi
+
+bin/rails db:create db:schema:load \
+  || fail "could not load db/schema.rb into the database at DATABASE_URL."
+
+bin/e2e-seed
+
+# A container that is stopped and started again keeps Puma's old pid file.
+rm -f tmp/pids/server.pid
+exec bin/rails server -b 0.0.0.0 -p "$PORT"

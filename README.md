@@ -65,6 +65,8 @@ The same file can generate a typed API client. Each route has an operation ID fo
 
 How the API reaches staging and production, and how migrations, seeds, secrets and rollbacks work, is explained in the [deployment guide](docs/deploying.md).
 
+Other repos' end-to-end tests run the API from a published image, `ghcr.io/canikwe/mybudee-api`. Its contract is in [docs/e2e-image.md](docs/e2e-image.md).
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
