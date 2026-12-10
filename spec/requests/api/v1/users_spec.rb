@@ -189,7 +189,7 @@ RSpec.describe 'Users API', type: :request do
       sign_up_with(sign_up.merge(password: 'a' * 73))
 
       expect(response).to have_http_status(:not_acceptable)
-      expect(json).to eq('message' => ['Password is too long (maximum is 72 characters)'])
+      expect(json).to eq('message' => ['Password is too long'])
     end
 
     %w[password_confirm requestor_id requested_id].each do |key|
