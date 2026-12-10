@@ -73,7 +73,6 @@ runs:
         DATABASE_URL: ${{ inputs.database-url }}
         RAILS_MASTER_KEY: ${{ inputs.rails-master-key }}
         BUNDLE_PATH: vendor/bundle
-        DISABLE_SPRING: "1"
       run: |
         if [ -z "$RAILS_MASTER_KEY" ]; then
           echo "::error::rails-master-key is empty."
@@ -84,7 +83,7 @@ runs:
         bin/rails runner spec/e2e/seed.rb
         bin/rails server -p "${{ inputs.port }}" -d
         # The reset needs no secrets: seeding doesn't read the credentials.
-        seed_command=$(printf 'cd %q && RAILS_ENV=test DATABASE_URL=%q BUNDLE_PATH=vendor/bundle DISABLE_SPRING=1 bin/rails runner spec/e2e/seed.rb' "$PWD" "$DATABASE_URL")
+        seed_command=$(printf 'cd %q && RAILS_ENV=test DATABASE_URL=%q BUNDLE_PATH=vendor/bundle bin/rails runner spec/e2e/seed.rb' "$PWD" "$DATABASE_URL")
         echo "seed-command=$seed_command" >> "$GITHUB_OUTPUT"
         for i in $(seq 1 30); do
           curl -s -o /dev/null "http://localhost:${{ inputs.port }}" && exit 0

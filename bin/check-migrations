@@ -13,8 +13,6 @@ cd "$(dirname "$0")/.."
 
 base="${1:?Usage: bin/check-migrations <base-commit>}"
 export RAILS_ENV=test
-# Spring could serve a preloaded app with stale state between runs.
-export DISABLE_SPRING=1
 
 work=tmp/check-migrations
 rm -rf "$work"
