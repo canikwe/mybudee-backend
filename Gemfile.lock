@@ -133,7 +133,8 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     jsonapi-renderer (0.2.2)
-    jwt (2.7.1)
+    jwt (2.10.3)
+      base64
     listen (3.10.1)
       logger
       rb-fsevent (~> 0.10, >= 0.10.3)
@@ -300,7 +301,7 @@ DEPENDENCIES
   factory_bot_rails
   faker
   foreman
-  jwt (~> 2.1)
+  jwt (~> 2.10)
   listen (~> 3.5)
   pg (>= 0.18, < 2.0)
   pry-byebug
