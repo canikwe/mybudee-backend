@@ -163,7 +163,7 @@ GEM
       timeout
     net-smtp (0.5.2)
       net-protocol
-    nio4r (2.7.0)
+    nio4r (2.7.5)
     nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-gnu)
@@ -179,7 +179,7 @@ GEM
     pry-byebug (3.10.1)
       byebug (~> 11.0)
       pry (>= 0.13, < 0.15)
-    puma (6.6.1)
+    puma (7.2.1)
       nio4r (~> 2.0)
     racc (1.8.1)
     rack (3.2.9)
@@ -304,7 +304,7 @@ DEPENDENCIES
   listen (~> 3.5)
   pg (>= 0.18, < 2.0)
   pry-byebug
-  puma (~> 6.0)
+  puma (~> 7.2)
   rack-cors
   rails (~> 7.1.0)
   rspec-openapi (~> 0.37)
