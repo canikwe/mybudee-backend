@@ -152,7 +152,7 @@ GEM
     method_source (1.0.0)
     mini_mime (1.1.5)
     minitest (5.20.0)
-    msgpack (1.7.2)
+    msgpack (1.8.7)
     mutex_m (0.3.0)
     net-imap (0.6.9)
       date
