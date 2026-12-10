@@ -34,6 +34,10 @@ module MyNetworkBackend
     # Removed when load_defaults moves to 7.0.
     config.action_dispatch.return_only_request_media_type_on_content_type = false
 
+    # Write cache entries in the Rails 7.0 format. Rails 6.1 can't read them.
+    # Removed when load_defaults moves to 7.0.
+    config.active_support.cache_format_version = 7.0
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
