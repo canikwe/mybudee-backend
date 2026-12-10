@@ -149,9 +149,9 @@ GEM
     net-smtp (0.5.2)
       net-protocol
     nio4r (2.7.0)
-    nokogiri (1.15.5-arm64-darwin)
+    nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
-    nokogiri (1.15.5-x86_64-linux)
+    nokogiri (1.19.7-x86_64-linux-gnu)
       racc (~> 1.4)
     pg (1.5.4)
     pry (0.14.2)
@@ -162,7 +162,7 @@ GEM
       pry (>= 0.13, < 0.15)
     puma (6.6.1)
       nio4r (~> 2.0)
-    racc (1.7.3)
+    racc (1.8.1)
     rack (2.2.8)
     rack-cors (2.0.1)
       rack (>= 2.0.0)
@@ -250,6 +250,7 @@ GEM
 PLATFORMS
   arm64-darwin-22
   x86_64-linux
+  x86_64-linux-gnu
 
 DEPENDENCIES
   active_model_serializers
