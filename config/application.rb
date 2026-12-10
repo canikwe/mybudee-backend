@@ -38,6 +38,10 @@ module MyNetworkBackend
     # Removed when load_defaults moves to 7.0.
     config.active_support.cache_format_version = 7.0
 
+    # Stop Rails overriding #to_s on Date, Time, Numeric and ranges.
+    # Removed when load_defaults moves to 7.0.
+    config.active_support.disable_to_s_conversion = true
+
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
