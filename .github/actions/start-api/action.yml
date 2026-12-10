@@ -5,6 +5,9 @@
 # frontend's CI gets an API long term (a published image, or testing against
 # staging) is tracked in canikwe/mybudee-frontend#66.
 #
+# Replaced by the published E2E image, ghcr.io/canikwe/mybudee-api: see
+# docs/e2e-image.md. This action is removed once the frontend uses the image.
+#
 # The calling job must provide a Postgres service and pass its URL.
 #
 #   services:

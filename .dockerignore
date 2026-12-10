@@ -1,0 +1,20 @@
+# Keep secrets, history and local state out of the image's build context.
+/config/master.key
+/config/credentials/*.key
+/.env*
+/.git
+/.github
+/.claude
+/.bundle
+/vendor/bundle
+/coverage
+/log/*
+/tmp/*
+/storage/*
+!/log/.keep
+!/tmp/.keep
+!/storage/.keep
+
+# Only the E2E seed is needed from spec/ (by the e2e stage).
+/spec/*
+!/spec/e2e/
