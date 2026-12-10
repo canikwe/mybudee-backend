@@ -22,11 +22,7 @@ Bundler.require(*Rails.groups)
 module MyNetworkBackend
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 5.2
-
-    # Rails 7 drops the classic autoloader. load_defaults 6.0 would switch to
-    # Zeitwerk too, but the other 6.x defaults come separately.
-    config.autoloader = :zeitwerk
+    config.load_defaults 6.0
 
     # Configuration for the application, engines, and railties goes here.
     #
