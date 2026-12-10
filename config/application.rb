@@ -22,25 +22,7 @@ Bundler.require(*Rails.groups)
 module MyNetworkBackend
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 6.1
-
-    # Rails 7.0 default: turn off the legacy XSS filter in browsers. Set here because
-    # new_framework_defaults_7_0.rb loads too late to change response headers.
-    # Removed when load_defaults moves to 7.0.
-    config.action_dispatch.default_headers["X-XSS-Protection"] = "0"
-
-    # Rails 7.0 default: request.content_type returns the whole Content-Type header. Set
-    # here because new_framework_defaults_7_0.rb loads too late to change requests.
-    # Removed when load_defaults moves to 7.0.
-    config.action_dispatch.return_only_request_media_type_on_content_type = false
-
-    # Write cache entries in the Rails 7.0 format. Rails 6.1 can't read them.
-    # Removed when load_defaults moves to 7.0.
-    config.active_support.cache_format_version = 7.0
-
-    # Stop Rails overriding #to_s on Date, Time, Numeric and ranges.
-    # Removed when load_defaults moves to 7.0.
-    config.active_support.disable_to_s_conversion = true
+    config.load_defaults 7.0
 
     # Configuration for the application, engines, and railties goes here.
     #
