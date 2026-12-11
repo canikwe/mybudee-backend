@@ -22,11 +22,7 @@ Bundler.require(*Rails.groups)
 module MyNetworkBackend
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 7.2
-
-    # Rails 8.0 default, set here because the action_dispatch railtie reads it
-    # before config/initializers run. Goes away with load_defaults 8.0.
-    config.action_dispatch.strict_freshness = true
+    config.load_defaults 8.0
 
     # Configuration for the application, engines, and railties goes here.
     #
