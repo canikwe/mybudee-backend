@@ -10,15 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[6.1].define(version: 2023_03_05_183707) do
-
+ActiveRecord::Schema[8.0].define(version: 2023_03_05_183707) do
   # These are extensions that must be enabled in order to support this database
-  enable_extension "plpgsql"
+  enable_extension "pg_catalog.plpgsql"
 
   create_table "contacts", force: :cascade do |t|
     t.integer "user_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.string "kind"
     t.text "details"
     t.string "first_name"
@@ -32,8 +31,8 @@ ActiveRecord::Schema[6.1].define(version: 2023_03_05_183707) do
     t.text "details"
     t.integer "rating", default: 3, null: false
     t.date "date"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
   end
 
   create_table "reminders", force: :cascade do |t|
@@ -44,8 +43,8 @@ ActiveRecord::Schema[6.1].define(version: 2023_03_05_183707) do
     t.boolean "snoozed", default: false
     t.date "current"
     t.integer "contact_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.boolean "recurring", default: true
     t.date "end_date"
     t.integer "priority"
@@ -58,10 +57,9 @@ ActiveRecord::Schema[6.1].define(version: 2023_03_05_183707) do
     t.string "email"
     t.string "avatar"
     t.text "bio"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "created_at", precision: nil, null: false
+    t.datetime "updated_at", precision: nil, null: false
     t.string "password_digest"
     t.text "splash_image"
   end
-
 end
