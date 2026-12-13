@@ -371,6 +371,7 @@ paths:
                       - weekly
                       - monthly
                       - yearly
+                      -
                       nullable: true
                       type: string
                     priority:
@@ -924,6 +925,7 @@ components:
           - weekly
           - monthly
           - yearly
+          -
           nullable: true
           type: string
         priority:

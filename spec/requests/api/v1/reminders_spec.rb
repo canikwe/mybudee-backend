@@ -263,7 +263,7 @@ RSpec.describe 'Reminders API', type: :request do
 
       it 'has match false for each bad setting', openapi: false do
         travel_to(Date.new(2026, 11, 22)) do
-          [{ interval: nil }, { interval: -1 }, { period: nil }].each do |changes|
+          [{ interval: nil }, { interval: 0 }, { interval: -1 }, { period: nil }, { period: 'fortnightly' }].each do |changes|
             reminder.update_columns(interval: 1, period: 'weekly', **changes)
 
             expect(within_five_seconds { reminder.reload.match }).to be(false)
