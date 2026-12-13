@@ -18,9 +18,7 @@ permissions:
 jobs:
   rspec:
     name: RSpec
-    # ubuntu-latest (26.04) only has the newest Ruby 3.2.x patch, but the
-    # Gemfile pins 3.2.2. Move to ubuntu-latest with the Ruby 3.4 upgrade (#55).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
 
     services:
@@ -50,17 +48,22 @@ jobs:
           # the base commit.
           fetch-depth: 0
 
+      # The version comes from .ruby-version, as in the E2E image.
+      - name: Read the Ruby version
+        id: ruby
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.2.2"
+          ruby-version: ${{ steps.ruby.outputs.version }}
 
       - name: Cache gems
         uses: actions/cache@v4
         with:
           path: vendor/bundle
-          key: gems-${{ runner.os }}-ruby-3.2.2-${{ hashFiles('Gemfile.lock') }}
-          restore-keys: gems-${{ runner.os }}-ruby-3.2.2-
+          key: gems-${{ runner.os }}-ruby-${{ steps.ruby.outputs.version }}-${{ hashFiles('Gemfile.lock') }}
+          restore-keys: gems-${{ runner.os }}-ruby-${{ steps.ruby.outputs.version }}-
 
       - name: Install gems
         run: bundle install --jobs 4 --retry 3
