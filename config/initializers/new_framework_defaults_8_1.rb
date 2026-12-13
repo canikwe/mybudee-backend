@@ -73,3 +73,9 @@ Rails.configuration.action_view.render_tracker = :ruby
 # Applications that want to keep generating the `autocomplete` attribute for those tags can set it to `false`.
 #++
 Rails.configuration.action_view.remove_hidden_field_autocomplete = true
+
+###
+# Turns YJIT on only outside development and test. Not in the generated file,
+# but load_defaults 8.1 sets it (8.0 turned YJIT on everywhere).
+#++
+Rails.configuration.yjit = !Rails.env.local?
