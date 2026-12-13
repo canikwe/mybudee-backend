@@ -55,17 +55,23 @@ runs:
         ref: ${{ inputs.ref }}
         path: .mybudee-api
 
+    # The version comes from the checked-out ref's .ruby-version.
+    - name: Read the Ruby version
+      id: ruby
+      shell: bash
+      run: echo "version=$(cat .mybudee-api/.ruby-version)" >> "$GITHUB_OUTPUT"
+
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: "3.2.2"
+        ruby-version: ${{ steps.ruby.outputs.version }}
 
     - name: Cache gems
       uses: actions/cache@v4
       with:
         path: .mybudee-api/vendor/bundle
-        key: mybudee-api-gems-${{ runner.os }}-ruby-3.2.2-${{ hashFiles('.mybudee-api/Gemfile.lock') }}
-        restore-keys: mybudee-api-gems-${{ runner.os }}-ruby-3.2.2-
+        key: mybudee-api-gems-${{ runner.os }}-ruby-${{ steps.ruby.outputs.version }}-${{ hashFiles('.mybudee-api/Gemfile.lock') }}
+        restore-keys: mybudee-api-gems-${{ runner.os }}-ruby-${{ steps.ruby.outputs.version }}-
 
     - name: Install gems, load the schema and E2E data, start the API
       id: start
