@@ -22,11 +22,7 @@ Bundler.require(*Rails.groups)
 module MyNetworkBackend
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 8.0
-
-    # Rails 8.1 default, set here because the active_support railtie reads it
-    # before config/initializers run. Goes away with load_defaults 8.1.
-    config.active_support.escape_js_separators_in_json = false
+    config.load_defaults 8.1
 
     # Configuration for the application, engines, and railties goes here.
     #
