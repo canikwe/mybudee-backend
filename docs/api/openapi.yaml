@@ -361,6 +361,7 @@ paths:
                     end_date:
                       type: string
                     interval:
+                      nullable: true
                       type: integer
                     msg:
                       type: string
@@ -370,6 +371,7 @@ paths:
                       - weekly
                       - monthly
                       - yearly
+                      nullable: true
                       type: string
                     priority:
                       type: integer
@@ -410,6 +412,19 @@ paths:
                 - message
                 type: object
           description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    items:
+                      type: string
+                    type: array
+                required:
+                - message
+                type: object
+          description: Unprocessable Content
       security:
       - bearerAuth: []
       summary: create
@@ -513,6 +528,19 @@ paths:
                 - message
                 type: object
           description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    items:
+                      type: string
+                    type: array
+                required:
+                - message
+                type: object
+          description: Unprocessable Content
       security:
       - bearerAuth: []
       summary: update
@@ -884,6 +912,7 @@ components:
         id:
           type: integer
         interval:
+          nullable: true
           type: integer
         match:
           type: boolean
@@ -895,6 +924,7 @@ components:
           - weekly
           - monthly
           - yearly
+          nullable: true
           type: string
         priority:
           type: integer

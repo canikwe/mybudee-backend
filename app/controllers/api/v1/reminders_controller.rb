@@ -2,14 +2,21 @@ class Api::V1::RemindersController < ApplicationController
   before_action :get_reminder, only: [:update, :destroy]
 
   def create
-    reminder = Reminder.create(reminder_params)
-    render json: reminder, status: :accepted
+    reminder = Reminder.new(reminder_params)
+    if reminder.save
+      render json: reminder, status: :accepted
+    else
+      render json: { message: reminder.errors.full_messages }, status: :unprocessable_content
+    end
   end
   
   def update
     # @reminder.advance_reminder
-    @reminder.update(reminder_params)
-    render json: @reminder, status: :accepted
+    if @reminder.update(reminder_params)
+      render json: @reminder, status: :accepted
+    else
+      render json: { message: @reminder.errors.full_messages }, status: :unprocessable_content
+    end
   end
 
   def destroy

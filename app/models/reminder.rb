@@ -2,6 +2,15 @@ class Reminder < ApplicationRecord
   belongs_to :contact
   has_many :encounters
 
+  PERIODS = %w[daily weekly monthly yearly].freeze
+
+  # Without a positive interval and a known period, #match never moves past
+  # the start date and loops forever.
+  with_options if: :recurring? do
+    validates :interval, presence: true, numericality: { only_integer: true, greater_than: 0, allow_nil: true }
+    validates :period, presence: true, inclusion: { in: PERIODS, allow_blank: true }
+  end
+
   def friend_id
     self.contact.user_id
   end
@@ -34,6 +43,9 @@ class Reminder < ApplicationRecord
   def match
     self.resetSnooze
 
+    # Rows saved before the validations above can still have bad settings.
+    return false if self.recurring == true && !repeat_settings_valid?
+
     current_date = self.start_date.to_date
     month_count = 0
     today = DateTime.now.to_date
@@ -60,6 +72,12 @@ class Reminder < ApplicationRecord
 
     return current_date == today
 
+  end
+
+  private
+
+  def repeat_settings_valid?
+    self.interval.to_i > 0 && PERIODS.include?(self.period)
   end
 
 end
