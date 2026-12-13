@@ -16,7 +16,7 @@ gem 'puma', '~> 6.0'
 # Use ActiveModel has_secure_password
 gem 'bcrypt', '~> 3.1.7'
 gem 'active_model_serializers'
-gem 'jwt', '~> 2.1'
+gem 'jwt', '~> 2.10'
 gem "factory_bot_rails"
 gem 'dry-monads'
 
@@ -27,7 +27,7 @@ gem 'dry-monads'
 # gem 'capistrano-rails', group: :development
 
 # Reduces boot times through caching; required in config/boot.rb
-gem 'bootsnap', '>= 1.1.0', require: false
+gem 'bootsnap', '>= 1.18.4', require: false
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin AJAX possible
 gem 'rack-cors'
@@ -40,8 +40,8 @@ gem 'rswag-ui', '~> 2.17'
 
 group :development, :test do
   # Call 'byebug' anywhere in the code to stop execution and get a debugger console
-  gem 'byebug', platforms: [:mri, :mingw, :x64_mingw]
-  gem 'pry-byebug'
+  gem 'byebug', '~> 12.0', platforms: [:mri, :mingw, :x64_mingw]
+  gem 'pry-byebug', '~> 3.11'
   gem 'faker'
   gem 'rspec-rails', '~> 8.0.0'
 end
