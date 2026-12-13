@@ -241,7 +241,7 @@ GEM
       actionpack (>= 5.2.0)
       rails-dom-testing
       rspec-core
-    rspec-rails (8.0.5)
+    rspec-rails (8.1.0)
       actionpack (>= 7.2)
       activesupport (>= 7.2)
       railties (>= 7.2)
@@ -302,7 +302,7 @@ DEPENDENCIES
   rack-cors
   rails (~> 8.0.0)
   rspec-openapi (~> 0.37)
-  rspec-rails (~> 8.0.0)
+  rspec-rails (~> 8.1)
   rswag-api (~> 2.17)
   rswag-ui (~> 2.17)
   simplecov (~> 0.22)

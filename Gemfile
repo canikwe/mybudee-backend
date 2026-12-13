@@ -43,7 +43,7 @@ group :development, :test do
   gem 'byebug', '~> 12.0', platforms: %i[mri windows]
   gem 'pry-byebug', '~> 3.11'
   gem 'faker'
-  gem 'rspec-rails', '~> 8.0.0'
+  gem 'rspec-rails', '~> 8.1'
 end
 
 group :test do
