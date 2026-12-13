@@ -119,11 +119,13 @@ RSpec.describe 'Reminders API', type: :request do
                               'contact_name' => 'Ada Lovelace')
     end
 
-    # The unsaved reminder has no contact, so rendering contact_name raises.
-    it 'RULE-026: saves nothing and raises when the contact is unknown (a 500 in production)', :legacy_defect do
+    it 'RULE-026: saves nothing and responds 422 with the errors when the contact is unknown' do
       expect do
         post '/api/v1/reminders', params: { reminder: params[:reminder].merge(contact_id: 0) }, headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError).and change(Reminder, :count).by(0)
+      end.not_to change(Reminder, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ['Contact must exist'])
     end
   end
 
@@ -178,6 +180,118 @@ RSpec.describe 'Reminders API', type: :request do
 
       expect(response).to have_http_status(:accepted)
       expect(theirs.reload.msg).to eq('mine now')
+    end
+  end
+
+  # A recurring reminder needs a positive interval and a known period, or
+  # Reminder#match never gets past the start date (#94).
+  describe 'repeat settings' do
+    let(:params) do
+      { msg: 'call', start_date: '2026-11-22', end_date: '2026-12-31', period: 'weekly', interval: 1,
+        recurring: true, priority: 1, contact_id: contact.id }
+    end
+
+    # A regression would hang the request, so fail it instead.
+    def within_five_seconds(&block)
+      Timeout.timeout(5, &block)
+    end
+
+    bad_settings = {
+      'a missing interval' => [{ interval: nil }, ["Interval can't be blank"]],
+      'an interval of 0' => [{ interval: 0 }, ['Interval must be greater than 0']],
+      'a negative interval' => [{ interval: -1 }, ['Interval must be greater than 0']],
+      'a missing period' => [{ period: nil }, ["Period can't be blank"]],
+      'an unknown period' => [{ period: 'fortnightly' }, ['Period is not included in the list']]
+    }
+
+    bad_settings.each do |name, (changes, errors)|
+      it "POST saves nothing and responds 422 with the errors for #{name}" do
+        expect do
+          post '/api/v1/reminders', params: { reminder: params.merge(changes) }, headers: auth_headers(user), as: :json
+        end.not_to change(Reminder, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => errors)
+      end
+
+      it "PATCH saves nothing and responds 422 with the errors for #{name}" do
+        reminder = create(:reminder, contact: contact, msg: 'call', interval: 2, period: 'monthly')
+
+        patch "/api/v1/reminders/#{reminder.id}", params: { reminder: changes.merge(msg: 'text') },
+                                                  headers: auth_headers(user), as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => errors)
+        expect(reminder.reload).to have_attributes(msg: 'call', interval: 2, period: 'monthly')
+      end
+    end
+
+    it 'saves a one-off reminder without an interval or period' do
+      travel_to(Date.new(2026, 11, 22)) do
+        post '/api/v1/reminders', params: { reminder: params.merge(recurring: false, interval: nil, period: nil) },
+                                  headers: auth_headers(user), as: :json
+      end
+
+      expect(response).to have_http_status(:accepted)
+      expect(json).to include('interval' => nil, 'period' => nil, 'match' => true)
+    end
+
+    describe 'a stored reminder saved before the checks' do
+      let!(:reminder) do
+        create(:reminder, contact: contact, start_date: Date.new(2026, 11, 1)).tap do |r|
+          r.update_columns(interval: 0, period: 'fortnightly')
+        end
+      end
+
+      it 'has match false on the profile instead of hanging' do
+        within_five_seconds { profile_reminder_on(Date.new(2026, 11, 22), reminder) }
+
+        expect(response).to have_http_status(:accepted)
+        expect(json['reminders'].find { |r| r['id'] == reminder.id }['match']).to be(false)
+      end
+
+      it 'has match false at login instead of hanging' do
+        travel_to(Date.new(2026, 11, 22)) do
+          within_five_seconds do
+            post '/api/v1/login', params: { user: { username: user.username, password: 'password-123' } }, as: :json
+          end
+        end
+
+        expect(response).to have_http_status(:accepted)
+        expect(json['reminders'].find { |r| r['id'] == reminder.id }['match']).to be(false)
+      end
+
+      it 'has match false for each bad setting', openapi: false do
+        travel_to(Date.new(2026, 11, 22)) do
+          [{ interval: nil }, { interval: 0 }, { interval: -1 }, { period: nil }, { period: 'fortnightly' }].each do |changes|
+            reminder.update_columns(interval: 1, period: 'weekly', **changes)
+
+            expect(within_five_seconds { reminder.reload.match }).to be(false)
+          end
+        end
+      end
+
+      it 'responds 422 to a PATCH that leaves the bad settings' do
+        within_five_seconds do
+          patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { msg: 'text' } }, headers: auth_headers(user), as: :json
+        end
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => ['Interval must be greater than 0', 'Period is not included in the list'])
+      end
+
+      it 'responds 202 to a PATCH that fixes them' do
+        travel_to(Date.new(2026, 11, 22)) do
+          within_five_seconds do
+            patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { interval: 3, period: 'weekly' } },
+                                                      headers: auth_headers(user), as: :json
+          end
+        end
+
+        expect(response).to have_http_status(:accepted)
+        expect_shape(json, reminder_shape)
+        expect(json).to include('interval' => 3, 'period' => 'weekly', 'match' => true)
+      end
     end
   end
 

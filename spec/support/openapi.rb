@@ -148,7 +148,7 @@ module OpenAPIDocs
       if property.key?(:type) && (values.empty? || values.any? { |value| value[:nullable] })
         property[:nullable] = true
       end
-      property[:enum] = ENUMS.dig(name, field) if ENUMS.dig(name, field)
+      property[:enum] = enum_for(ENUMS.dig(name, field), property) if ENUMS.dig(name, field)
       [field, property]
     end
     { type: 'object', properties: properties, required: fields(name).map(&:to_s).sort }
@@ -189,8 +189,14 @@ module OpenAPIDocs
 
     ENUMS.each do |name, enums|
       attributes = body.dig(:properties, name.underscore.to_sym, :properties)
-      enums.each { |field, values| attributes[field][:enum] = values if attributes&.key?(field) }
+      enums.each { |field, values| attributes[field][:enum] = enum_for(values, attributes[field]) if attributes&.key?(field) }
     end
+  end
+
+  # In OpenAPI 3.0, nullable doesn't loosen an enum, so a nullable field's
+  # enum lists null too.
+  def enum_for(values, property)
+    property[:nullable] ? values + [nil] : values
   end
 
   # By default a response takes the name of whichever spec ran last, which
