@@ -46,38 +46,51 @@ class Reminder < ApplicationRecord
     # Rows saved before the validations above can still have bad settings.
     return false if self.recurring == true && !repeat_settings_valid?
 
-    current_date = self.start_date.to_date
-    month_count = 0
+    start = self.start_date.to_date
     today = Date.current
 
-    while current_date <= today && self.recurring == true
-      if current_date == today
-        return true
-      elsif self.end_date.to_date < today
-        return false
-      end
+    # Due on the start day, even past the end date, and a reminder that
+    # doesn't repeat is due on no other day.
+    return true if start == today
+    return false if start > today || self.recurring != true
+    return false if self.end_date.to_date < today
 
-      case self.period
-      when 'daily'
-        current_date = current_date.advance(days: self.interval)
-      when 'monthly'
-        month_count += self.interval
-        current_date = self.start_date.advance(months: month_count)
-      when 'weekly'
-        current_date = current_date.advance(weeks: self.interval)
-      when 'yearly'
-        current_date = current_date.advance(years: self.interval)
-      end
-    end
-
-    return current_date == today
-
+    due_on_repeat?(start, today)
   end
 
   private
 
   def repeat_settings_valid?
     self.interval.to_i > 0 && PERIODS.include?(self.period)
+  end
+
+  # Whether today is the start date plus a whole number of intervals. Works it
+  # out from the count instead of stepping through each interval.
+  def due_on_repeat?(start, today)
+    case self.period
+    when 'daily'
+      (today - start).to_i % self.interval == 0
+    when 'weekly'
+      (today - start).to_i % (7 * self.interval) == 0
+    when 'monthly'
+      months = (today.year - start.year) * 12 + (today.month - start.month)
+      months % self.interval == 0 && start.advance(months: months) == today
+    when 'yearly'
+      years = today.year - start.year
+      years % self.interval == 0 && yearly_due_date(start, years / self.interval) == today
+    end
+  end
+
+  # The date `count` yearly intervals after the start. Each year used to be
+  # added to the one before, so a 29 February start moves to 28 February the
+  # first time it lands in a common year and stays there. RULE-006's
+  # due-agreement spec pins that (due 2028-02-28 from 2024-02-29).
+  def yearly_due_date(start, count)
+    date = start.advance(years: count * self.interval)
+    return date unless start.month == 2 && start.day == 29
+
+    always_leap = (1..count).all? { |n| Date.leap?(start.year + n * self.interval) }
+    always_leap ? date : date.change(day: 28)
   end
 
 end
