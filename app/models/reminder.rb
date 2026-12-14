@@ -20,13 +20,13 @@ class Reminder < ApplicationRecord
   end
 
   def resetSnooze
-    if !self.current.nil? && self.current.to_date < DateTime.now.to_date
+    if !self.current.nil? && self.current.to_date < Date.current
       self.update(snoozed: false) if self.snoozed
     end
   end
 
   def expired
-    today = DateTime.now.to_date
+    today = Date.current
 
     if self.end_date.to_date < today
       return true
@@ -48,7 +48,7 @@ class Reminder < ApplicationRecord
 
     current_date = self.start_date.to_date
     month_count = 0
-    today = DateTime.now.to_date
+    today = Date.current
 
     while current_date <= today && self.recurring == true
       if current_date == today
