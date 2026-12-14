@@ -10,42 +10,46 @@ This demo video shows myBudee as it was first built in 2019, before the app was 
 
 ## Installation
 
-Please note, this application requires both the front and backend. Click [here](https://github.com/canikwe/mybudee-frontend) for instructions on installing and setting up the frontend. **Please follow all backend instructions _before_ proceeding with frontend installation**
+The API serves the [myBudee frontend](https://github.com/canikwe/mybudee-frontend). Set up the backend first, then follow the frontend's README.
 
-### Ruby Version
+### Prerequisites
 
-Please check your Ruby version by typing `ruby -v` in your terminal prior to installing the application:
+- **Ruby**: the version in [`.ruby-version`](.ruby-version). Version managers such as rbenv, chruby and asdf read that file. See [Installing Ruby](https://www.ruby-lang.org/en/documentation/installation/).
+- **PostgreSQL**: installed and running locally. See [PostgreSQL downloads](https://www.postgresql.org/download/). The app connects through the local socket as your system user; the database names are in [`config/database.yml`](config/database.yml).
 
-- Ruby 2.7.7
-- Rails 5.2.3
+Rails 8.1 is one of the app's gems, so you don't install it separately. The [Rails 8.1 guides](https://guides.rubyonrails.org/v8.1/) cover it.
 
-Click [here](https://www.ruby-lang.org/en/documentation/installation/) for more information on installing Ruby and [here](https://guides.rubyonrails.org/v5.0/getting_started.html#installing-rails) for more information on installing Rails.
-
-### Gem Installation
-
-myBudee uses Ruby gems for data serialization, authorization, and authentication. Please use [Bundler](https://bundler.io/) to manage this application's gems.
-
-To start, please clone or download the repository to your computer. If you are already in your computer's terminal, cd into the directory. If you are in your computer's Finder or Explorer, right-click and select an option to open the directory in your terminal.
-
-**Make sure you are in the mybudee-backend directory before proceeding to the next step.**
-
-Type `bundle install` to install all Ruby gems and dependencies.
-
-### Database Creation
-
-Head over to [PostgresSQL](https://www.postgresql.org/) to download the database this application uses.
-
-Next, run the following commands in the terminal to set up the local myBudee database:
+### Setup
 
 ```bash
-rails db:create
-rails db:migrate
-rails db:seed
+git clone https://github.com/canikwe/mybudee-backend.git
+cd mybudee-backend
+bin/setup
 ```
 
-### Database Initialization
+`bin/setup` installs Bundler and the gems, then runs `bin/rails db:prepare`, which creates the development and test databases, loads the schema and seeds the development database with the sample users in [`db/seeds.rb`](db/seeds.rb). It's safe to run again.
 
-Type `rails s` to start the server. You should be hosting the development server on **localhost:3000**.
+### The master key
+
+The secret that signs login tokens is in `config/credentials.yml.enc`, which only `config/master.key` decrypts. Git ignores that key, so a clone doesn't have it. If you work on myBudee with the maintainer, ask them for it and save it as `config/master.key`.
+
+Without a key, the server still starts and `/status` and `/api-docs` work, but logging in, and every route that needs a token, returns a 500 error (`HMAC key expected to be a String`). The test suite fails the same way.
+
+If you don't have the key, you can still run the API with your own development credentials:
+
+```bash
+bin/rails credentials:edit --environment development
+```
+
+In the editor that opens, add a line `JWT_secret: ` followed by a long random string (for example from `openssl rand -hex 64`), then save and close. Rails creates `config/credentials/development.yml.enc` and its key, `config/credentials/development.key`, and adds the key to `.gitignore`. Don't commit these files or the `.gitignore` change. The tests still need the master key. See [Custom credentials](https://guides.rubyonrails.org/v8.1/security.html#custom-credentials) for how credentials work.
+
+### Running the server
+
+```bash
+bin/rails server
+```
+
+The API runs on [localhost:3000](http://localhost:3000). [localhost:3000/status](http://localhost:3000/status) shows `"database":"up"` when it can reach PostgreSQL.
 
 ## API docs
 
