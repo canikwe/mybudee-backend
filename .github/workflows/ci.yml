@@ -21,20 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    services:
-      postgres:
-        image: postgres:14
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     env:
       RAILS_ENV: test
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/myNetwork-backend_test
@@ -57,6 +43,26 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ steps.ruby.outputs.version }}
+
+      # Production's Postgres major version, from .postgres-version, which the
+      # E2E image reads too. A job service can't read a file, so it starts
+      # here. Waits over TCP: during first-run setup the server listens only
+      # on its socket.
+      - name: Start Postgres
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
+            "postgres:$(cat .postgres-version)"
+          for i in $(seq 1 30); do
+            if docker exec postgres pg_isready -q -h 127.0.0.1 -U postgres; then
+              docker exec postgres psql -tA -U postgres -c 'SHOW server_version'
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs postgres
+          echo "::error::Postgres did not start."
+          exit 1
 
       - name: Cache gems
         uses: actions/cache@v4
@@ -127,11 +133,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The Dockerfile has no Ruby version of its own, so a change to
-      # .ruby-version needs no Dockerfile edit.
-      - name: Read the Ruby version
-        id: ruby
-        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      # The Dockerfile has no Ruby or Postgres version of its own, so a change
+      # to .ruby-version or .postgres-version needs no Dockerfile edit.
+      - name: Read the Ruby and Postgres versions
+        id: versions
+        run: |
+          echo "ruby=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+          echo "postgres=$(cat .postgres-version)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -141,7 +149,9 @@ jobs:
           context: .
           target: e2e
           platforms: linux/amd64
-          build-args: RUBY_VERSION=${{ steps.ruby.outputs.version }}
+          build-args: |
+            RUBY_VERSION=${{ steps.versions.outputs.ruby }}
+            POSTGRES_MAJOR=${{ steps.versions.outputs.postgres }}
           load: true
           tags: mybudee-api:ci
           cache-from: type=gha,scope=e2e-image
@@ -190,7 +200,9 @@ jobs:
           context: .
           target: e2e
           platforms: linux/amd64
-          build-args: RUBY_VERSION=${{ steps.ruby.outputs.version }}
+          build-args: |
+            RUBY_VERSION=${{ steps.versions.outputs.ruby }}
+            POSTGRES_MAJOR=${{ steps.versions.outputs.postgres }}
           push: true
           tags: |
             ${{ env.IMAGE }}:staging
