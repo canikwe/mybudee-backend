@@ -84,16 +84,49 @@ class Reminder < ApplicationRecord
 
   # The date `count` yearly intervals after the start. Each interval used to
   # be added to the date before, so a date that doesn't exist in a later year
-  # moves to an earlier day and stays there: 29 February in a common year
-  # (RULE-006's due-agreement spec pins 2028-02-28 from 2024-02-29), and,
-  # for starts before the Gregorian reform (15 October 1582), Julian leap
-  # days and the days skipped in October 1582. Only those starts can move,
-  # so only they step, once per interval; any other start is exact.
+  # moves to an earlier day (28 February or 4 October) and stays there, since
+  # that day exists in every year. Find the interval where that first
+  # happens, if any, and jump straight to the end from it.
   def yearly_due_date(start, count)
-    if (start.month == 2 && start.day == 29) || start < GREGORIAN_REFORM
-      count.times.reduce(start) { |date, _| date.advance(years: self.interval) }
-    else
-      start.advance(years: count * self.interval)
+    clamp = first_clamped_interval(start, count)
+    return start.advance(years: count * self.interval) unless clamp
+
+    start.advance(years: clamp * self.interval).advance(years: (count - clamp) * self.interval)
+  end
+
+  # The first interval, from 1 to `count`, whose year lacks the start's day,
+  # or nil. Ruby's Date is Julian before 15 October 1582, so only two days
+  # can go missing:
+  # - 29 February, in a common year. RULE-006's due-agreement spec pins
+  #   2024-02-29 to 2028-02-28.
+  # - 5 to 14 October, which 1582 skipped.
+  def first_clamped_interval(start, count)
+    return nil if count < 1
+
+    if start.month == 2 && start.day == 29
+      first_common_year_interval(start.year, count)
+    elsif start.month == 10 && (5..14).cover?(start.day) && start < GREGORIAN_REFORM
+      steps, rest = (GREGORIAN_REFORM.year - start.year).divmod(self.interval)
+      steps if rest == 0 && steps.between?(1, count)
+    end
+  end
+
+  # From a leap year, the first interval that lands in a common year. With an
+  # interval that isn't a multiple of 4 that's the first one. Otherwise every
+  # year it lands in is a multiple of 4, so only a Gregorian century year not
+  # divisible by 400 (after 1582) is common; those recur every
+  # lcm(interval, 100) years, so at most four need checking.
+  def first_common_year_interval(year, count)
+    return 1 unless self.interval % 4 == 0
+
+    period = 100 / self.interval.gcd(100)
+    offset = (0...period).find { |n| (year + n * self.interval) % 100 == 0 }
+    return nil unless offset
+
+    after_reform = [(GREGORIAN_REFORM.year + 1 - year).fdiv(self.interval).ceil, 1].max
+    first = offset + [((after_reform - offset).fdiv(period)).ceil, 0].max * period
+    first.step(by: period).first(4).find do |n|
+      n <= count && (year + n * self.interval) % 400 != 0
     end
   end
 

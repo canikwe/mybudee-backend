@@ -77,6 +77,16 @@ RSpec.describe Reminder, '#match' do
 
       expect([due_on?(reminder, '2028-02-29'), due_on?(reminder, '2028-02-28')]).to eq([true, false])
     end
+
+    # Stepping every 4 years from here would take 25 million steps. It lands
+    # on Julian leap years until 1700, a Gregorian common year.
+    it 'works out a 29 February start without stepping through every interval' do
+      reminder = yearly(Date.new(-100_000_000, 2, 29), 4)
+
+      due = Timeout.timeout(1) { [due_on?(reminder, '2028-02-28'), due_on?(reminder, '2028-02-29')] }
+
+      expect(due).to eq([true, false])
+    end
   end
 
   context 'when a daily reminder started years ago' do
