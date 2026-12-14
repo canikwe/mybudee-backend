@@ -33,7 +33,7 @@ bin/setup
 
 The secret that signs login tokens is in `config/credentials.yml.enc`, which only `config/master.key` decrypts. Git ignores that key, so a clone doesn't have it. If you work on myBudee with the maintainer, ask them for it and save it as `config/master.key`.
 
-Without a key, the server still starts and `/status` and `/api-docs` work, but logging in, and every route that needs a token, returns a 500 error (`HMAC key expected to be a String`). The test suite fails the same way.
+Without a key, the server still starts and `/status` and `/api-docs` work, but logging in, signing up and any request that sends a token return a 500 error (`HMAC key expected to be a String`). A request without a token still gets the usual 401 "Please log in", so that response doesn't mean the key works. The test suite fails the same way.
 
 If you don't have the key, you can still run the API with your own development credentials:
 
