@@ -88,15 +88,21 @@ runs after RSpec passes:
   commit SHA. Pull requests and failed runs push nothing.
 
 Ruby comes from `.ruby-version`, passed as the `RUBY_VERSION` build arg, and
-the gems come from `Gemfile.lock`. Changing either needs no Dockerfile edit.
-Postgres is the `POSTGRES_MAJOR` build arg in the Dockerfile. Keep it at the
-major version staging runs (`heroku pg:info -a my-budee-backend-staging`).
+the gems come from `Gemfile.lock`. Postgres comes from `.postgres-version`,
+passed as the `POSTGRES_MAJOR` build arg. Changing any of them needs no
+Dockerfile edit.
+
+`.postgres-version` holds the Postgres major version production runs
+(`heroku pg:info -a my-budee-backend`). CI's RSpec job reads the same file, so
+the specs and the image always run the same major version. When production's
+Postgres moves to a new major version, change that one line.
 
 To build and run it locally:
 
 ```sh
 docker build --platform linux/amd64 --target e2e \
-  --build-arg RUBY_VERSION="$(cat .ruby-version)" -t mybudee-api:e2e .
+  --build-arg RUBY_VERSION="$(cat .ruby-version)" \
+  --build-arg POSTGRES_MAJOR="$(cat .postgres-version)" -t mybudee-api:e2e .
 RAILS_MASTER_KEY="$(cat config/master.key)" \
   docker run --rm -p 3001:3001 -e RAILS_MASTER_KEY mybudee-api:e2e
 ```
