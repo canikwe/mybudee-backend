@@ -15,7 +15,7 @@ The API serves the [myBudee frontend](https://github.com/canikwe/mybudee-fronten
 ### Prerequisites
 
 - **Ruby**: the version in [`.ruby-version`](.ruby-version). Version managers such as rbenv, chruby and asdf read that file. See [Installing Ruby](https://www.ruby-lang.org/en/documentation/installation/).
-- **PostgreSQL**: installed and running locally. See [PostgreSQL downloads](https://www.postgresql.org/download/). The app connects through the local socket as your system user; the database names are in [`config/database.yml`](config/database.yml).
+- **PostgreSQL**: installed and running locally. See [PostgreSQL downloads](https://www.postgresql.org/download/). The app connects through the local socket as a PostgreSQL role named after your system user, and `bin/setup` creates the databases, so that role must exist and be allowed to create databases. Some installs, such as Ubuntu's, create only a `postgres` role; add yours with `sudo -u postgres createuser --createdb "$USER"`. The database names are in [`config/database.yml`](config/database.yml).
 
 Rails 8.1 is one of the app's gems, so you don't install it separately. The [Rails 8.1 guides](https://guides.rubyonrails.org/v8.1/) cover it.
 
@@ -38,10 +38,10 @@ Without a key, the server still starts and `/status` and `/api-docs` work, but l
 If you don't have the key, you can still run the API with your own development credentials:
 
 ```bash
-bin/rails credentials:edit --environment development
+VISUAL="nano" bin/rails credentials:edit --environment development
 ```
 
-In the editor that opens, add a line `JWT_secret: ` followed by a long random string (for example from `openssl rand -hex 64`), then save and close. Rails creates `config/credentials/development.yml.enc` and its key, `config/credentials/development.key`, and adds the key to `.gitignore`. Don't commit these files or the `.gitignore` change. The tests still need the master key. See [Custom credentials](https://guides.rubyonrails.org/v8.1/security.html#custom-credentials) for how credentials work.
+Rails opens the file in `$VISUAL` or `$EDITOR`; with neither set it only prints a hint, so the command names one, and running it again with an editor picks up where it left off; use any editor you like, adding its wait flag if it opens a window (for example `VISUAL="code --wait"`). In the editor, add a line `JWT_secret: ` followed by a long random string (for example from `openssl rand -hex 64`), then save and close. Rails creates `config/credentials/development.yml.enc` and its key, `config/credentials/development.key`, and adds the key to `.gitignore`. Don't commit these files or the `.gitignore` change. The tests still need the master key. See [Custom credentials](https://guides.rubyonrails.org/v8.1/security.html#custom-credentials) for how credentials work.
 
 ### Running the server
 
