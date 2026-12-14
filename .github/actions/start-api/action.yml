@@ -8,11 +8,12 @@
 # Replaced by the published E2E image, ghcr.io/canikwe/mybudee-api: see
 # docs/e2e-image.md. This action is removed once the frontend uses the image.
 #
-# The calling job must provide a Postgres service and pass its URL.
+# The calling job must provide a Postgres service and pass its URL. Use the
+# major version in this repo's .postgres-version (production's).
 #
 #   services:
 #     postgres:
-#       image: postgres:14
+#       image: postgres:18
 #       ...
 #   steps:
 #     - uses: canikwe/mybudee-backend/.github/actions/start-api@staging

@@ -11,11 +11,12 @@
 #         other repos' end-to-end tests. CI publishes it as
 #         ghcr.io/canikwe/mybudee-api. The contract is in docs/e2e-image.md.
 #
-# Ruby comes from .ruby-version and the gems from Gemfile.lock, so neither
-# needs an edit here:
+# Ruby comes from .ruby-version, the e2e stage's Postgres from
+# .postgres-version and the gems from Gemfile.lock, so none needs an edit here:
 #
 #   docker build --platform linux/amd64 --target e2e \
-#     --build-arg RUBY_VERSION="$(cat .ruby-version)" -t mybudee-api:e2e .
+#     --build-arg RUBY_VERSION="$(cat .ruby-version)" \
+#     --build-arg POSTGRES_MAJOR="$(cat .postgres-version)" -t mybudee-api:e2e .
 #
 # linux/amd64 only: Gemfile.lock lists x86_64-linux but not aarch64-linux.
 
@@ -69,10 +70,12 @@ FROM base AS e2e
 USER root
 ARG DEBIAN_FRONTEND=noninteractive
 
-# Postgres from apt.postgresql.org. Match the major version staging runs
-# (heroku pg:info -a my-budee-backend-staging), so a bump is this one line.
-ARG POSTGRES_MAJOR=18
-RUN apt-get update -qq \
+# Postgres from apt.postgresql.org, at production's major version. No
+# default: the version comes from .postgres-version, which CI's RSpec job
+# reads too.
+ARG POSTGRES_MAJOR
+RUN test -n "$POSTGRES_MAJOR" || { echo "Pass --build-arg POSTGRES_MAJOR=\"\$(cat .postgres-version)\"" >&2; exit 1; } \
+ && apt-get update -qq \
  && apt-get install -y --no-install-recommends postgresql-common tini \
  && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
  && mkdir -p /etc/postgresql-common/createcluster.d \
