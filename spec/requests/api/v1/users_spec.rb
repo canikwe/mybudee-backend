@@ -48,9 +48,15 @@ RSpec.describe 'Users API', type: :request do
     end
 
     it 'RULE-046: accepts a token years after it was issued', :legacy_defect do
-      headers = travel_to(Time.zone.local(2023, 3, 5)) { auth_headers(user) }
+      user.update!(password: 'correct-horse-42')
+      token = travel_to(Time.zone.local(2023, 3, 5)) do
+        post '/api/v1/login', params: { user: { username: user.username, password: 'correct-horse-42' } }, as: :json
+        json['token']
+      end
 
-      travel_to(Time.zone.local(2030, 1, 1)) { get '/api/v1/profile', headers: headers }
+      travel_to(Time.zone.local(2030, 1, 1)) do
+        get '/api/v1/profile', headers: { 'Authorization' => "Bearer #{token}" }
+      end
 
       expect(response).to have_http_status(:accepted)
     end
