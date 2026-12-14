@@ -3,6 +3,7 @@ class Reminder < ApplicationRecord
   has_many :encounters
 
   PERIODS = %w[daily weekly monthly yearly].freeze
+  GREGORIAN_REFORM = Date.new(1582, 10, 15)
 
   # Without a positive interval and a known period, #match never moves past
   # the start date and loops forever.
@@ -81,16 +82,19 @@ class Reminder < ApplicationRecord
     end
   end
 
-  # The date `count` yearly intervals after the start. Each year used to be
-  # added to the one before, so a 29 February start moves to 28 February the
-  # first time it lands in a common year and stays there. RULE-006's
-  # due-agreement spec pins that (due 2028-02-28 from 2024-02-29).
+  # The date `count` yearly intervals after the start. Each interval used to
+  # be added to the date before, so a date that doesn't exist in a later year
+  # moves to an earlier day and stays there: 29 February in a common year
+  # (RULE-006's due-agreement spec pins 2028-02-28 from 2024-02-29), and,
+  # for starts before the Gregorian reform (15 October 1582), Julian leap
+  # days and the days skipped in October 1582. Only those starts can move,
+  # so only they step, once per interval; any other start is exact.
   def yearly_due_date(start, count)
-    date = start.advance(years: count * self.interval)
-    return date unless start.month == 2 && start.day == 29
-
-    always_leap = (1..count).all? { |n| Date.leap?(start.year + n * self.interval) }
-    always_leap ? date : date.change(day: 28)
+    if (start.month == 2 && start.day == 29) || start < GREGORIAN_REFORM
+      count.times.reduce(start) { |date, _| date.advance(years: self.interval) }
+    else
+      start.advance(years: count * self.interval)
+    end
   end
 
 end

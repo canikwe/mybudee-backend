@@ -53,6 +53,32 @@ RSpec.describe Reminder, '#match' do
     end
   end
 
+  # Ruby's Date uses the Julian calendar before 15 October 1582. Each yearly
+  # step is added to the one before, so a date that doesn't exist in a later
+  # year moves earlier and stays there. Unsaved, so the database's own
+  # calendar doesn't come into it.
+  context 'when a yearly reminder started before the Gregorian reform' do
+    def yearly(start, interval)
+      build(:reminder, period: 'yearly', interval: interval, start_date: start, end_date: Date.new(2030, 12, 31))
+    end
+
+    def due_on?(reminder, day)
+      travel_to(Date.parse(day).in_time_zone.change(hour: 12)) { reminder.match }
+    end
+
+    it 'stays on 4 October after landing in the days skipped in October 1582' do
+      reminder = yearly(Date.new(1581, 10, 10), 1)
+
+      expect([due_on?(reminder, '2026-10-04'), due_on?(reminder, '2026-10-10')]).to eq([true, false])
+    end
+
+    it 'keeps 29 February when every step lands in a leap year, Julian 1500 included' do
+      reminder = yearly(Date.new(972, 2, 29), 528)
+
+      expect([due_on?(reminder, '2028-02-29'), due_on?(reminder, '2028-02-28')]).to eq([true, false])
+    end
+  end
+
   context 'when a daily reminder started years ago' do
     let(:reminder) do
       create(:reminder, period: 'daily', interval: 3, start_date: Date.new(2000, 1, 1), end_date: Date.new(2030, 12, 31))
