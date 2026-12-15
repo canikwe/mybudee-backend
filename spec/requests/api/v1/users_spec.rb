@@ -141,6 +141,35 @@ RSpec.describe 'Users API', type: :request do
       expect(user.reload.bio).to eq('Changed')
       expect(other.reload.bio).to eq('Untouched')
     end
+
+    ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'example.com/a.png', 'https://'].each do |value|
+      it "changes nothing and responds 422 when the avatar is #{value.inspect}" do
+        expect do
+          patch "/api/v1/users/#{user.id}", params: { user: { bio: 'New bio', avatar: value } }, headers: auth_headers(user), as: :json
+        end.not_to(change { user.reload.attributes })
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => ['Avatar must be an http or https URL'])
+      end
+    end
+
+    it 'accepts an http avatar and an empty one' do
+      ['http://example.com/a.png', ''].each do |value|
+        patch "/api/v1/users/#{user.id}", params: { user: { avatar: value } }, headers: auth_headers(user), as: :json
+
+        expect(response).to have_http_status(:accepted)
+        expect(user.reload.avatar).to eq(value)
+      end
+    end
+
+    it 'still updates the rest of the account when a stored avatar is not a web URL' do
+      user.update_columns(avatar: 'javascript:alert(1)')
+
+      patch "/api/v1/users/#{user.id}", params: { user: { bio: 'New bio' } }, headers: auth_headers(user), as: :json
+
+      expect(response).to have_http_status(:accepted)
+      expect(user.reload.bio).to eq('New bio')
+    end
   end
 
   describe 'POST /api/v1/users' do
@@ -177,6 +206,13 @@ RSpec.describe 'Users API', type: :request do
 
       expect(response).to have_http_status(:not_acceptable)
       expect(json).to eq('message' => ["Password can't be blank"])
+    end
+
+    it 'responds 406 and creates no user when the avatar is not an http or https URL' do
+      expect { sign_up_with(sign_up.merge(avatar: 'javascript:alert(1)')) }.not_to change(User, :count)
+
+      expect(response).to have_http_status(:not_acceptable)
+      expect(json).to eq('message' => ['Avatar must be an http or https URL'])
     end
 
     it 'RULE-023: accepts a one-character password' do
