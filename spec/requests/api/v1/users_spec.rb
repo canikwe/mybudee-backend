@@ -142,7 +142,7 @@ RSpec.describe 'Users API', type: :request do
       expect(other.reload.bio).to eq('Untouched')
     end
 
-    ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'example.com/a.png', 'https://'].each do |value|
+    ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'example.com/a.png', 'https://', 'https://user@', 'https://:443/a.png', 'https://a b.png'].each do |value|
       it "changes nothing and responds 422 when the avatar is #{value.inspect}" do
         expect do
           patch "/api/v1/users/#{user.id}", params: { user: { bio: 'New bio', avatar: value } }, headers: auth_headers(user), as: :json

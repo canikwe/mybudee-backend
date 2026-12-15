@@ -5,11 +5,13 @@ RSpec.describe User do
   describe 'splash_image' do
     let(:user) { create(:user) }
 
-    it 'must be an http or https URL' do
-      user.splash_image = 'javascript:alert(1)'
+    it 'must be an http or https URL with a host' do
+      ['javascript:alert(1)', 'https://user@'].each do |value|
+        user.splash_image = value
 
-      expect(user).not_to be_valid
-      expect(user.errors.full_messages).to eq(['Splash image must be an http or https URL'])
+        expect(user).not_to be_valid
+        expect(user.errors.full_messages).to eq(['Splash image must be an http or https URL'])
+      end
     end
 
     it 'can be an https URL or blank' do
