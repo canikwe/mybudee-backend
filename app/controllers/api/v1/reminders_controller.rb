@@ -2,7 +2,7 @@ class Api::V1::RemindersController < ApplicationController
   before_action :get_reminder, only: [:update, :destroy]
 
   def create
-    reminder = Reminder.new(reminder_params)
+    reminder = Reminder.new(reminder_attributes)
     if reminder.save
       render json: reminder, status: :accepted
     else
@@ -12,7 +12,7 @@ class Api::V1::RemindersController < ApplicationController
   
   def update
     # @reminder.advance_reminder
-    if @reminder.update(reminder_params)
+    if @reminder.update(reminder_attributes)
       render json: @reminder, status: :accepted
     else
       render json: { message: @reminder.errors.full_messages }, status: :unprocessable_content
@@ -27,11 +27,20 @@ class Api::V1::RemindersController < ApplicationController
 
   private
   def reminder_params
-    params.require(:reminder).permit(:id, :msg, :start_date, :interval, :period, :snoozed, :current, :contact_id, :recurring, :end_date, :priority)
+    params.require(:reminder).permit(:msg, :start_date, :interval, :period, :snoozed, :current, :contact_id, :recurring, :end_date, :priority)
+  end
+
+  # contact_id is looked up among the current user's contacts.
+  def reminder_attributes
+    attributes = reminder_params
+    return attributes unless attributes.key?(:contact_id)
+
+    attributes.except(:contact_id).merge(contact: own_contact(attributes[:contact_id]))
   end
 
   def get_reminder
-    @reminder = Reminder.find(params[:id])
+    @reminder = current_user.reminders.find_by(id: params[:id])
+    render_not_found unless @reminder
   end
 
 end

@@ -7,7 +7,7 @@ RSpec.describe 'Contacts API', type: :request do
 
   describe 'POST /api/v1/contacts' do
     it 'RULE-018: responds 401 without a token' do
-      post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: user.id } }, as: :json
+      post '/api/v1/contacts', params: { contact: { first_name: 'Bo' } }, as: :json
 
       expect(response).to have_http_status(:unauthorized)
       expect(json).to eq('message' => 'Please log in')
@@ -16,7 +16,7 @@ RSpec.describe 'Contacts API', type: :request do
     it 'RULE-025: creates the contact and responds 200 with it' do
       expect do
         post '/api/v1/contacts',
-             params: { contact: { first_name: 'Bo', last_name: 'Diddley', kind: 'Friend', details: 'Met at work', user_id: user.id } },
+             params: { contact: { first_name: 'Bo', last_name: 'Diddley', kind: 'Friend', details: 'Met at work' } },
              headers: auth_headers(user), as: :json
       end.to change(Contact, :count).by(1)
 
@@ -27,29 +27,32 @@ RSpec.describe 'Contacts API', type: :request do
 
     it 'RULE-025: ignores fields that are not columns, such as avatar' do
       post '/api/v1/contacts',
-           params: { contact: { first_name: 'Bo', user_id: user.id, avatar: 'https://example.com/a.png' } },
+           params: { contact: { first_name: 'Bo', avatar: 'https://example.com/a.png' } },
            headers: auth_headers(user), as: :json
 
       expect(response).to have_http_status(:ok)
       expect(json).not_to have_key('avatar')
     end
 
-    it 'RULE-025: saves nothing and still responds 200 with a message when user_id is unknown', :legacy_defect do
-      expect do
-        post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: 0 } }, headers: auth_headers(user), as: :json
-      end.not_to change(Contact, :count)
-
-      expect(response).to have_http_status(:ok)
-      expect(json).to eq('message' => "Ooop, dat ain't it")
-    end
-
-    it 'RULE-025, RULE-045: creates a contact for whichever user_id the client sends', :legacy_defect do
+    # SEC-002 (#56): the owner is always the current user. The frontend still
+    # sends user_id, but it isn't accepted, so these stay out of the API docs.
+    it 'RULE-025, RULE-045: ignores the user_id sent and creates the contact for the current user', openapi: false do
       other = create(:user)
 
-      post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: other.id } }, headers: auth_headers(user), as: :json
+      expect do
+        post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: other.id } }, headers: auth_headers(user), as: :json
+      end.to change(user.contacts, :count).by(1)
 
       expect(response).to have_http_status(:ok)
-      expect(json['friend_id']).to eq(other.id)
+      expect(json['friend_id']).to eq(user.id)
+      expect(other.contacts).to be_empty
+    end
+
+    it 'RULE-025: creates the contact for the current user when user_id is unknown', openapi: false do
+      post '/api/v1/contacts', params: { contact: { first_name: 'Bo', user_id: 0 } }, headers: auth_headers(user), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json['friend_id']).to eq(user.id)
     end
   end
 
@@ -82,13 +85,25 @@ RSpec.describe 'Contacts API', type: :request do
       expect(contact.reload).to have_attributes(first_name: 'Bo', last_name: 'Diddley', kind: 'Family', details: 'Guitarist')
     end
 
-    it "RULE-045: updates another user's contact", :legacy_defect do
+    # SEC-002 (#56)
+    it "RULE-045: responds 404 to another user's contact and changes nothing" do
       theirs = create(:contact, first_name: 'Theirs')
 
       patch "/api/v1/contacts/#{theirs.id}", params: { contact: { first_name: 'Mine now' } }, headers: auth_headers(user), as: :json
 
+      expect(response).to have_http_status(:not_found)
+      expect(json).to eq('message' => 'Not found')
+      expect(theirs.reload.first_name).to eq('Theirs')
+    end
+
+    it "RULE-045: keeps the contact with its owner when another user's user_id is sent", openapi: false do
+      other = create(:user)
+
+      patch "/api/v1/contacts/#{contact.id}", params: { contact: { first_name: 'Al', user_id: other.id } },
+                                              headers: auth_headers(user), as: :json
+
       expect(response).to have_http_status(:ok)
-      expect(theirs.reload.first_name).to eq('Mine now')
+      expect(contact.reload).to have_attributes(first_name: 'Al', user_id: user.id)
     end
   end
 
@@ -118,11 +133,13 @@ RSpec.describe 'Contacts API', type: :request do
       expect(json['id']).to eq(contact.id)
     end
 
-    it "RULE-045: deletes another user's contact", :legacy_defect do
+    # SEC-002 (#56)
+    it "RULE-045: responds 404 to another user's contact and deletes nothing" do
       theirs = create(:contact)
 
-      expect { delete "/api/v1/contacts/#{theirs.id}", headers: auth_headers(user) }.to change(Contact, :count).by(-1)
-      expect(response).to have_http_status(:accepted)
+      expect { delete "/api/v1/contacts/#{theirs.id}", headers: auth_headers(user) }.not_to change(Contact, :count)
+      expect(response).to have_http_status(:not_found)
+      expect(json).to eq('message' => 'Not found')
     end
   end
 end

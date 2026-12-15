@@ -127,6 +127,18 @@ RSpec.describe 'Reminders API', type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json).to eq('message' => ['Contact must exist'])
     end
+
+    # SEC-003 (#56)
+    it "RULE-045: saves nothing and responds 422 \"Contact must exist\" for another user's contact" do
+      theirs = create(:contact)
+
+      expect do
+        post '/api/v1/reminders', params: { reminder: params[:reminder].merge(contact_id: theirs.id) }, headers: auth_headers(user), as: :json
+      end.not_to change(Reminder, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ['Contact must exist'])
+    end
   end
 
   describe 'PATCH /api/v1/reminders/:id' do
@@ -171,15 +183,30 @@ RSpec.describe 'Reminders API', type: :request do
       expect(reminder.end_date.to_date).to eq(Date.new(2027, 6, 1))
     end
 
-    it "RULE-045: updates another user's reminder", :legacy_defect do
+    # SEC-003 (#56)
+    it "RULE-045: responds 404 to another user's reminder and changes nothing" do
       theirs = create(:reminder, msg: 'call')
 
       travel_to(Date.new(2026, 11, 22)) do
         patch "/api/v1/reminders/#{theirs.id}", params: { reminder: { msg: 'mine now' } }, headers: auth_headers(user), as: :json
       end
 
-      expect(response).to have_http_status(:accepted)
-      expect(theirs.reload.msg).to eq('mine now')
+      expect(response).to have_http_status(:not_found)
+      expect(json).to eq('message' => 'Not found')
+      expect(theirs.reload.msg).to eq('call')
+    end
+
+    it "RULE-045: responds 422 \"Contact must exist\" when moved to another user's contact, and changes nothing" do
+      reminder = create(:reminder, contact: contact)
+      theirs = create(:contact)
+
+      travel_to(Date.new(2026, 11, 22)) do
+        patch "/api/v1/reminders/#{reminder.id}", params: { reminder: { contact_id: theirs.id } }, headers: auth_headers(user), as: :json
+      end
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ['Contact must exist'])
+      expect(reminder.reload.contact_id).to eq(contact.id)
     end
   end
 
@@ -318,12 +345,16 @@ RSpec.describe 'Reminders API', type: :request do
       expect(encounters.map { |e| e.reload.reminder_id }).to all(eq(reminder.id))
     end
 
-    it "RULE-045: deletes another user's reminder", :legacy_defect do
+    # SEC-003 (#56)
+    it "RULE-045: responds 404 to another user's reminder and deletes nothing" do
       theirs = create(:reminder)
 
       travel_to(Date.new(2026, 11, 22)) do
-        expect { delete "/api/v1/reminders/#{theirs.id}", headers: auth_headers(user) }.to change(Reminder, :count).by(-1)
+        expect { delete "/api/v1/reminders/#{theirs.id}", headers: auth_headers(user) }.not_to change(Reminder, :count)
       end
+
+      expect(response).to have_http_status(:not_found)
+      expect(json).to eq('message' => 'Not found')
     end
   end
 end

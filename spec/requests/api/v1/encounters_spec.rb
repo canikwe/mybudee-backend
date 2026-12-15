@@ -16,10 +16,23 @@ RSpec.describe 'Encounters API', type: :request do
       expect(json).to include('verb' => 'called', 'contact_id' => contact.id, 'rating' => 4, 'date' => '2026-11-22')
     end
 
-    it 'RULE-020: creates an encounter without a token', :legacy_defect do
-      post '/api/v1/encounters', params: params, as: :json
+    # SEC-001 (#56)
+    it 'RULE-020: responds 401 without a token and saves nothing' do
+      expect { post '/api/v1/encounters', params: params, as: :json }.not_to change(Encounter, :count)
 
-      expect(response).to have_http_status(:created)
+      expect(response).to have_http_status(:unauthorized)
+      expect(json).to eq('message' => 'Please log in')
+    end
+
+    it "RULE-045: saves nothing and responds 406 \"Contact must exist\" for another user's contact" do
+      theirs = create(:contact)
+
+      expect do
+        post '/api/v1/encounters', params: { encounter: params[:encounter].merge(contact_id: theirs.id) }, headers: auth_headers(user), as: :json
+      end.not_to change(Encounter, :count)
+
+      expect(response).to have_http_status(:not_acceptable)
+      expect(json).to eq('message' => ['Contact must exist'])
     end
 
     it 'RULE-043: links the encounter to the reminder it was logged from' do
@@ -64,10 +77,21 @@ RSpec.describe 'Encounters API', type: :request do
       expect(json['id']).to eq(encounter.id)
     end
 
-    it 'RULE-020: deletes an encounter without a token', :legacy_defect do
-      expect { delete "/api/v1/encounters/#{encounter.id}" }.to change(Encounter, :count).by(-1)
+    # SEC-001 (#56)
+    it 'RULE-020: responds 401 without a token and deletes nothing' do
+      expect { delete "/api/v1/encounters/#{encounter.id}" }.not_to change(Encounter, :count)
 
-      expect(response).to have_http_status(:accepted)
+      expect(response).to have_http_status(:unauthorized)
+      expect(json).to eq('message' => 'Please log in')
+    end
+
+    it "RULE-045: responds 404 to another user's encounter and deletes nothing" do
+      theirs = create(:encounter)
+
+      expect { delete "/api/v1/encounters/#{theirs.id}", headers: auth_headers(user) }.not_to change(Encounter, :count)
+
+      expect(response).to have_http_status(:not_found)
+      expect(json).to eq('message' => 'Not found')
     end
   end
 end
