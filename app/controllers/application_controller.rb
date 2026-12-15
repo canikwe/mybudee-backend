@@ -13,6 +13,18 @@ class ApplicationController < ActionController::API
 
   private
 
+  # Another user's record answers the same as one that doesn't exist.
+  def render_not_found
+    render json: { message: 'Not found' }, status: :not_found
+  end
+
+  # The current user's contact with this id, or nil. A reminder or encounter
+  # that names another user's contact then fails "Contact must exist", as it
+  # does for a contact that doesn't exist.
+  def own_contact(id)
+    current_user.contacts.find_by(id: id)
+  end
+
   def current_user
     if decoded_token
       user_id = decoded_token['user_id']

@@ -1,9 +1,9 @@
 class Api::V1::EncountersController < ApplicationController
     before_action :get_encounter, only: [:destroy]
-    skip_before_action :authorized
 
   def create
-    encounter = Encounter.new(encounter_params)
+    encounter = Encounter.new(encounter_params.except(:contact_id))
+    encounter.contact = own_contact(encounter_params[:contact_id])
     # 'call'.verb.conjugate :subject => 'Matz', tense: :past, aspect: :perfective
     encounter.verb = encounter.verb.verb.conjugate tense: :past, aspect: :perfective
 
@@ -26,6 +26,7 @@ class Api::V1::EncountersController < ApplicationController
   end
 
   def get_encounter
-    @encounter = Encounter.find(params[:id])
+    @encounter = current_user.encounters.find_by(id: params[:id])
+    render_not_found unless @encounter
   end
 end
