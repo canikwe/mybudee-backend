@@ -17,6 +17,7 @@ needs a matching change in the frontend's CI.
 | Platform | `linux/amd64` |
 | Port | `3001` (set `PORT` to change it) |
 | API base URL | `http://localhost:3001/api/v1` |
+| Browser origins | Any `http://localhost` or `http://127.0.0.1` port can call it |
 | Ready check | `GET /status` answers `200` |
 | Reset command | `docker exec <container> bin/e2e-seed` |
 | Required env | `RAILS_MASTER_KEY`: decrypts `config/credentials.yml.enc`, where the API reads its JWT secret |

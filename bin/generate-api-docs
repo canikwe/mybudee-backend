@@ -7,8 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Some responses, such as GET /api/v1/users, list every row in the table, so
-# rows left in the test database would change the generated schemas.
+# Rows left in the test database would change the generated schemas.
 RAILS_ENV=test bin/rails runner '
   tables = ActiveRecord::Base.connection.tables - %w[schema_migrations ar_internal_metadata]
   left = tables.select { |t| ActiveRecord::Base.connection.select_value("SELECT EXISTS (SELECT 1 FROM #{ActiveRecord::Base.connection.quote_table_name(t)})") }

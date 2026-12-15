@@ -122,6 +122,19 @@ heroku pg:backups:restore b003 DATABASE_URL -a my-budee-backend-staging
 heroku maintenance:off -a my-budee-backend-staging
 ```
 
+## Which sites can call the API
+
+Browsers may call an app only from the sites in its `CORS_ALLOWED_ORIGINS` config var, a comma-separated list of origins:
+
+| App | `CORS_ALLOWED_ORIGINS` |
+|---|---|
+| `my-budee-backend-staging` | `https://staging--my-budee.netlify.app` |
+| `my-budee-backend` | `https://my-budee.netlify.app` |
+
+It's set with Terraform (see [Changing the Heroku setup](#changing-the-heroku-setup)), not by hand. An app without it won't start, so a deploy to an app that lacks it fails the `/status` check and rolls back. Local servers, RSpec and the E2E image don't run in production, so they also allow any `http://localhost` or `http://127.0.0.1` port.
+
+Both apps redirect HTTP requests to HTTPS, except `GET /status`.
+
 ## Secrets
 
 Values are never stored in the repo or in Terraform. Each one is set by hand.

@@ -1,13 +1,24 @@
-# Be sure to restart your server when you modify this file.
+# Browsers may call the API only from the sites listed in CORS_ALLOWED_ORIGINS,
+# comma-separated, such as "https://staging--my-budee.netlify.app". Outside
+# production, any localhost port is allowed too, for local frontends and the
+# E2E image. The list is read on each request, so specs can change it.
+module CorsOrigins
+  LOCAL = %r{\Ahttp://(localhost|127\.0\.0\.1)(:\d+)?\z}
 
-# Avoid CORS issues when API is called from the frontend app.
-# Handle Cross-Origin Resource Sharing (CORS) in order to accept cross-origin AJAX requests.
+  def self.listed
+    ENV.fetch('CORS_ALLOWED_ORIGINS', '').split(',').map(&:strip).reject(&:empty?)
+  end
 
-# Read more: https://github.com/cyu/rack-cors
+  def self.allowed?(origin)
+    listed.include?(origin) || (!Rails.env.production? && LOCAL.match?(origin))
+  end
+end
+
+raise 'CORS_ALLOWED_ORIGINS is not set' if Rails.env.production? && CorsOrigins.listed.empty?
 
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
-    origins '*'
+    origins { |source, _env| CorsOrigins.allowed?(source) }
 
     resource '*',
       headers: :any,
