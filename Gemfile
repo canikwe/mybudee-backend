@@ -8,7 +8,7 @@ gem 'rails', '~> 8.1.0'
 # Use postgresql as the database for Active Record
 gem 'pg', '>= 0.18', '< 2.0'
 # Use Puma as the app server
-gem 'puma', '~> 6.0'
+gem 'puma', '~> 7.2'
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
 # gem 'jbuilder', '~> 2.5'
 # Use Redis adapter to run Action Cable in production
@@ -18,7 +18,6 @@ gem 'bcrypt', '~> 3.1.7'
 gem 'active_model_serializers'
 gem 'jwt', '~> 2.10'
 gem "factory_bot_rails"
-gem 'dry-monads'
 
 # Use ActiveStorage variant
 # gem 'mini_magick', '~> 4.8'
@@ -44,6 +43,7 @@ group :development, :test do
   gem 'pry-byebug', '~> 3.11'
   gem 'faker'
   gem 'rspec-rails', '~> 8.1'
+  gem 'bundler-audit', '~> 0.9', require: false
 end
 
 group :test do

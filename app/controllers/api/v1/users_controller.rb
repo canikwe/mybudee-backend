@@ -9,14 +9,6 @@ class Api::V1::UsersController < ApplicationController
     }, status: :accepted
 end
 
-  def index
-    render json: User.all, status: :accepted
-  end
-
-  def show
-    render json: @user, status: :accepted
-  end
-
   def update
     @user.update(user_params)
     render json: {

@@ -74,6 +74,11 @@ jobs:
       - name: Install gems
         run: bundle install --jobs 4 --retry 3
 
+      # Fails on any advisory in Gemfile.lock, with the advisory database
+      # fetched fresh on every run.
+      - name: Check gems for known advisories
+        run: bundle exec bundler-audit check --update
+
       - name: Check the JWT secret can be read
         run: |
           if [ -z "$RAILS_MASTER_KEY" ]; then
