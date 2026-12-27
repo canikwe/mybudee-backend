@@ -10,11 +10,14 @@ class Api::V1::UsersController < ApplicationController
 end
 
   def update
-    @user.update(user_params)
-    render json: {
-      message: 'Your account has been updated!',
-      user: UserSerializer.new(@user)
-    }, status: :accepted
+    if @user.update(user_params)
+      render json: {
+        message: 'Your account has been updated!',
+        user: UserSerializer.new(@user)
+      }, status: :accepted
+    else
+      render json: { message: @user.errors.full_messages }, status: :unprocessable_content
+    end
   end
 
   def create

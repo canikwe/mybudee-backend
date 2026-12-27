@@ -322,6 +322,50 @@ RSpec.describe 'Reminders API', type: :request do
     end
   end
 
+  describe 'dates' do
+    let(:params) do
+      { msg: 'call', start_date: '2026-11-22', end_date: '2026-12-31', period: 'weekly', interval: 1,
+        recurring: true, priority: 1, contact_id: contact.id }
+    end
+
+    missing_dates = {
+      'a start date' => [{ start_date: nil }, ["Start date can't be blank"]],
+      'an end date' => [{ end_date: nil }, ["End date can't be blank"]]
+    }
+
+    missing_dates.each do |name, (changes, errors)|
+      it "POST saves nothing and responds 422 with the errors without #{name}" do
+        expect do
+          post '/api/v1/reminders', params: { reminder: params.merge(changes) }, headers: auth_headers(user), as: :json
+        end.not_to change(Reminder, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => errors)
+      end
+
+      it "PATCH changes nothing and responds 422 with the errors when #{name.sub(/^an? /, 'the ')} is removed" do
+        reminder = create(:reminder, contact: contact, msg: 'call')
+
+        patch "/api/v1/reminders/#{reminder.id}", params: { reminder: changes.merge(msg: 'text') },
+                                                  headers: auth_headers(user), as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => errors)
+        expect(reminder.reload).to have_attributes(msg: 'call', start_date: Date.new(2026, 11, 1), end_date: Date.new(2026, 12, 31))
+      end
+    end
+
+    # Stored rows aren't what the API accepts, so they stay out of openapi.yaml.
+    it 'has match and expired false on the profile for a stored reminder without dates', openapi: false do
+      reminder = create(:reminder, contact: contact).tap { |r| r.update_columns(start_date: nil, end_date: nil) }
+
+      shown = profile_reminder_on(Date.new(2026, 11, 22), reminder)
+
+      expect(response).to have_http_status(:accepted)
+      expect(shown).to include('match' => false, 'expired' => false)
+    end
+  end
+
   describe 'DELETE /api/v1/reminders/:id' do
     let!(:reminder) { create(:reminder, contact: contact) }
 
