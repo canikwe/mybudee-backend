@@ -26,7 +26,7 @@ RSpec.describe 'HTTPS in production' do
 
   def run_in_production(env)
     Open3.capture2e(
-      { 'RAILS_ENV' => 'production', 'DATABASE_URL' => ENV.fetch('DATABASE_URL', 'postgres:///myNetwork-backend_test') }.merge(env),
+      { 'RAILS_ENV' => 'production', 'DATABASE_URL' => ENV.fetch('DATABASE_URL', 'postgres:///mybudee_test') }.merge(env),
       'bin/rails', 'runner', script, chdir: Rails.root.to_s
     )
   end
