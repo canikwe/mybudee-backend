@@ -16,7 +16,10 @@ end
 
 raise 'CORS_ALLOWED_ORIGINS is not set' if Rails.env.production? && CorsOrigins.listed.empty?
 
-Rails.application.config.middleware.insert_before 0, Rack::Cors do
+# Rack::Cors answers preflights itself, so it has to come after the HTTPS
+# redirect (ActionDispatch::SSL), and before the error pages so they get CORS
+# headers too. The executor sits between the two.
+Rails.application.config.middleware.insert_before ActionDispatch::Executor, Rack::Cors do
   allow do
     origins { |source, _env| CorsOrigins.allowed?(source) }
 
