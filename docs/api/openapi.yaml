@@ -621,35 +621,6 @@ paths:
       tags:
       - Reminders
   "/api/v1/users":
-    get:
-      operationId: listUsers
-      responses:
-        '202':
-          content:
-            application/json:
-              schema:
-                items:
-                  "$ref": "#/components/schemas/User"
-                type: array
-          description: Accepted
-        '401':
-          content:
-            application/json:
-              example:
-                message: Please log in
-              schema:
-                properties:
-                  message:
-                    type: string
-                required:
-                - message
-                type: object
-          description: Unauthorized
-      security:
-      - bearerAuth: []
-      summary: index
-      tags:
-      - Users
     post:
       operationId: createUser
       requestBody:
@@ -758,39 +729,6 @@ paths:
       tags:
       - Users
   "/api/v1/users/{id}":
-    get:
-      operationId: getUser
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
-      responses:
-        '202':
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/User"
-          description: Accepted
-        '401':
-          content:
-            application/json:
-              example:
-                message: Please log in
-              schema:
-                properties:
-                  message:
-                    type: string
-                required:
-                - message
-                type: object
-          description: Unauthorized
-      security:
-      - bearerAuth: []
-      summary: show
-      tags:
-      - Users
     patch:
       operationId: updateUser
       parameters:

@@ -8,7 +8,7 @@ gem 'rails', '~> 8.1.0'
 # Use postgresql as the database for Active Record
 gem 'pg', '>= 0.18', '< 2.0'
 # Use Puma as the app server
-gem 'puma', '~> 6.0'
+gem 'puma', '~> 7.2'
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
 # gem 'jbuilder', '~> 2.5'
 # Use Redis adapter to run Action Cable in production
@@ -44,12 +44,13 @@ group :development, :test do
   gem 'pry-byebug', '~> 3.11'
   gem 'faker'
   gem 'rspec-rails', '~> 8.1'
+  gem 'bundler-audit', '~> 0.9', require: false
 end
 
 group :test do
   # Writes docs/api/openapi.yaml from the request specs when run with OPENAPI=1
   gem 'rspec-openapi', '~> 0.37', require: false
-  gem 'simplecov', '~> 0.22', require: false
+  gem 'simplecov', '~> 1.4', require: false
 end
 
 group :development do

@@ -62,43 +62,14 @@ RSpec.describe 'Users API', type: :request do
     end
   end
 
-  describe 'GET /api/v1/users' do
-    it 'RULE-018: responds 401 without a token' do
-      get '/api/v1/users'
-
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq('message' => 'Please log in')
-    end
-
-    it 'RULE-047: lists every user to any logged-in user', :legacy_defect do
-      others = create_list(:user, 2)
-
-      get '/api/v1/users', headers: auth_headers(user)
-
-      expect(response).to have_http_status(:accepted)
-      expect(json.map { |u| u['id'] }).to match_array(User.pluck(:id))
-      expect(json.map { |u| u['id'] }).to include(user.id, *others.map(&:id))
-      json.each { |u| expect_shape(u, user_shape) }
-    end
-  end
-
-  describe 'GET /api/v1/users/:id' do
-    it 'RULE-018: responds 401 without a token' do
-      get "/api/v1/users/#{user.id}"
-
-      expect(response).to have_http_status(:unauthorized)
-
-      expect(json).to eq('message' => 'Please log in')
-    end
-
-    it 'returns the logged-in user whatever id is requested' do
+  # SEC-004 (#58)
+  describe 'GET /api/v1/users and GET /api/v1/users/:id' do
+    it 'RULE-047: have no route (a 404 in production), so no user is listed' do
       other = create(:user)
 
-      get "/api/v1/users/#{other.id}", headers: auth_headers(user)
-
-      expect(response).to have_http_status(:accepted)
-      expect_shape(json, user_shape)
-      expect(json['id']).to eq(user.id)
+      ['/api/v1/users', "/api/v1/users/#{other.id}"].each do |path|
+        expect { get path, headers: auth_headers(user) }.to raise_error(ActionController::RoutingError)
+      end
     end
   end
 
