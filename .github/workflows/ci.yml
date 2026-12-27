@@ -23,7 +23,7 @@ jobs:
 
     env:
       RAILS_ENV: test
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/myNetwork-backend_test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/mybudee_test
       BUNDLE_PATH: vendor/bundle
       RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
 

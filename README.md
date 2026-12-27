@@ -1,6 +1,6 @@
 # myBudee | Backend
 
-myBudee is a web application written with a React-Redux frontend and a Rails API backend. It authorizes the user and sends back a token using JWT, authenticates users through BCrypt, and sends user-specific database information through serialization and custom methods.
+myBudee is a web application written with a Next.js frontend and a Rails API backend. It authorizes the user and sends back a token using JWT, authenticates users through BCrypt, and sends user-specific database information through serialization and custom methods.
 
 ## The original 2019 version
 
@@ -27,7 +27,20 @@ cd mybudee-backend
 bin/setup
 ```
 
-`bin/setup` installs Bundler and the gems, then runs `bin/rails db:prepare`, which creates the development and test databases, loads the schema and seeds the development database with the sample users in [`db/seeds.rb`](db/seeds.rb). It's safe to run again.
+`bin/setup` installs Bundler and the gems, then runs `bin/rails db:prepare`, which creates the development and test databases, loads the schema and seeds the development database with the sample users in [`db/seeds.rb`](db/seeds.rb). It's safe to run again while both databases exist.
+
+#### If you set up the app before the databases were renamed
+
+The databases used to be called `myNetwork-backend_development` and `myNetwork-backend_test`. To keep your development data, stop the server and rename **both** before you run `bin/setup`:
+
+```bash
+psql -d postgres -c 'ALTER DATABASE "myNetwork-backend_development" RENAME TO mybudee_development'
+psql -d postgres -c 'ALTER DATABASE "myNetwork-backend_test" RENAME TO mybudee_test'
+```
+
+If either database is missing, `bin/setup` creates it and then seeds development, which deletes the users, contacts and reminders already there.
+
+If you don't need the old data, run `bin/setup` to start fresh, then remove the old databases with `dropdb`.
 
 ### The master key
 
