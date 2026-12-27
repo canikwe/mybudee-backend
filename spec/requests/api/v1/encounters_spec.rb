@@ -24,14 +24,14 @@ RSpec.describe 'Encounters API', type: :request do
       expect(json).to eq('message' => 'Please log in')
     end
 
-    it "RULE-045: saves nothing and responds 406 \"Contact must exist\" for another user's contact" do
+    it "RULE-045: saves nothing and responds 422 \"Contact must exist\" for another user's contact" do
       theirs = create(:contact)
 
       expect do
         post '/api/v1/encounters', params: { encounter: params[:encounter].merge(contact_id: theirs.id) }, headers: auth_headers(user), as: :json
       end.not_to change(Encounter, :count)
 
-      expect(response).to have_http_status(:not_acceptable)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(json).to eq('message' => ['Contact must exist'])
     end
 
@@ -45,24 +45,52 @@ RSpec.describe 'Encounters API', type: :request do
       expect(json['reminder_id']).to eq(reminder.id)
     end
 
-    it 'RULE-027: responds 406 "Contact must exist" when the contact is unknown' do
+    it 'RULE-027: responds 422 "Contact must exist" when the contact is unknown' do
       post '/api/v1/encounters', params: { encounter: params[:encounter].merge(contact_id: 0) }, headers: auth_headers(user), as: :json
 
-      expect(response).to have_http_status(:not_acceptable)
+      expect(response).to have_http_status(:unprocessable_content)
       expect(json).to eq('message' => ['Contact must exist'])
     end
 
-    it 'RULE-027: saves an encounter whose reminder_id matches no reminder', :legacy_defect do
-      post '/api/v1/encounters', params: { encounter: params[:encounter].merge(reminder_id: 0) }, headers: auth_headers(user), as: :json
+    # SEC-013 (#58)
+    it 'RULE-027: saves nothing and responds 422 "Reminder must exist" when the reminder_id matches no reminder' do
+      expect do
+        post '/api/v1/encounters', params: { encounter: params[:encounter].merge(reminder_id: 0) }, headers: auth_headers(user), as: :json
+      end.not_to change(Encounter, :count)
 
-      expect(response).to have_http_status(:created)
-      expect(json['reminder_id']).to eq(0)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ['Reminder must exist'])
     end
 
-    it 'RULE-027: raises when the verb is missing (a 500 in production)', :legacy_defect do
+    it "RULE-045: saves nothing and responds 422 \"Reminder must exist\" for another user's reminder" do
+      theirs = create(:reminder)
+
+      expect do
+        post '/api/v1/encounters', params: { encounter: params[:encounter].merge(reminder_id: theirs.id) }, headers: auth_headers(user), as: :json
+      end.not_to change(Encounter, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ['Reminder must exist'])
+    end
+
+    # SEC-013 (#58)
+    it 'RULE-027: saves nothing and responds 422 "Verb can\'t be blank" when the verb is missing' do
       expect do
         post '/api/v1/encounters', params: { encounter: params[:encounter].except(:verb) }, headers: auth_headers(user), as: :json
-      end.to raise_error(NoMethodError)
+      end.not_to change(Encounter, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ["Verb can't be blank"])
+    end
+
+    # SEC-013 (#58)
+    it 'RULE-027: saves nothing and responds 422 "Verb can\'t be blank" when the verb is empty' do
+      expect do
+        post '/api/v1/encounters', params: { encounter: params[:encounter].merge(verb: '') }, headers: auth_headers(user), as: :json
+      end.not_to change(Encounter, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json).to eq('message' => ["Verb can't be blank"])
     end
   end
 

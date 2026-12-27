@@ -220,7 +220,7 @@ paths:
                 - message
                 type: object
           description: Unauthorized
-        '406':
+        '422':
           content:
             application/json:
               schema:
@@ -232,7 +232,7 @@ paths:
                 required:
                 - message
                 type: object
-          description: Not Acceptable
+          description: Unprocessable Content
       security:
       - bearerAuth: []
       summary: create
@@ -850,6 +850,19 @@ paths:
                 - message
                 type: object
           description: Unauthorized
+        '422':
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    items:
+                      type: string
+                    type: array
+                required:
+                - message
+                type: object
+          description: Unprocessable Content
       security:
       - bearerAuth: []
       summary: update
