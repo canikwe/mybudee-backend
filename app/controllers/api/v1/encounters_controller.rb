@@ -5,12 +5,12 @@ class Api::V1::EncountersController < ApplicationController
     encounter = Encounter.new(encounter_params.except(:contact_id))
     encounter.contact = own_contact(encounter_params[:contact_id])
     # 'call'.verb.conjugate :subject => 'Matz', tense: :past, aspect: :perfective
-    encounter.verb = encounter.verb.verb.conjugate tense: :past, aspect: :perfective
+    encounter.verb = encounter.verb.verb.conjugate tense: :past, aspect: :perfective if encounter.verb.present?
 
     if encounter.save
       render json: encounter, status: :created
     else
-      render json: {message: encounter.errors.full_messages}, status: :not_acceptable
+      render json: { message: encounter.errors.full_messages }, status: :unprocessable_content
     end
   end
 

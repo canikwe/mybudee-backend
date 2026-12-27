@@ -9,7 +9,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :encounters, only: [:create, :destroy]
-      resources :users, only: [:index, :show, :create, :update]
+      resources :users, only: [:create, :update]
       resources :reminders, only: [:create, :update, :destroy]
       resources :contacts, only: [:destroy, :update, :create]
       post '/login', to: 'auth#create'

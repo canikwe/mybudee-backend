@@ -62,43 +62,14 @@ RSpec.describe 'Users API', type: :request do
     end
   end
 
-  describe 'GET /api/v1/users' do
-    it 'RULE-018: responds 401 without a token' do
-      get '/api/v1/users'
-
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq('message' => 'Please log in')
-    end
-
-    it 'RULE-047: lists every user to any logged-in user', :legacy_defect do
-      others = create_list(:user, 2)
-
-      get '/api/v1/users', headers: auth_headers(user)
-
-      expect(response).to have_http_status(:accepted)
-      expect(json.map { |u| u['id'] }).to match_array(User.pluck(:id))
-      expect(json.map { |u| u['id'] }).to include(user.id, *others.map(&:id))
-      json.each { |u| expect_shape(u, user_shape) }
-    end
-  end
-
-  describe 'GET /api/v1/users/:id' do
-    it 'RULE-018: responds 401 without a token' do
-      get "/api/v1/users/#{user.id}"
-
-      expect(response).to have_http_status(:unauthorized)
-
-      expect(json).to eq('message' => 'Please log in')
-    end
-
-    it 'returns the logged-in user whatever id is requested' do
+  # SEC-004 (#58)
+  describe 'GET /api/v1/users and GET /api/v1/users/:id' do
+    it 'RULE-047: have no route (a 404 in production), so no user is listed' do
       other = create(:user)
 
-      get "/api/v1/users/#{other.id}", headers: auth_headers(user)
-
-      expect(response).to have_http_status(:accepted)
-      expect_shape(json, user_shape)
-      expect(json['id']).to eq(user.id)
+      ['/api/v1/users', "/api/v1/users/#{other.id}"].each do |path|
+        expect { get path, headers: auth_headers(user) }.to raise_error(ActionController::RoutingError)
+      end
     end
   end
 
@@ -141,6 +112,35 @@ RSpec.describe 'Users API', type: :request do
       expect(user.reload.bio).to eq('Changed')
       expect(other.reload.bio).to eq('Untouched')
     end
+
+    ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'example.com/a.png', 'https://', 'https://user@', 'https://:443/a.png', 'https://a b.png'].each do |value|
+      it "changes nothing and responds 422 when the avatar is #{value.inspect}" do
+        expect do
+          patch "/api/v1/users/#{user.id}", params: { user: { bio: 'New bio', avatar: value } }, headers: auth_headers(user), as: :json
+        end.not_to(change { user.reload.attributes })
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json).to eq('message' => ['Avatar must be an http or https URL'])
+      end
+    end
+
+    it 'accepts an http avatar and an empty one' do
+      ['http://example.com/a.png', ''].each do |value|
+        patch "/api/v1/users/#{user.id}", params: { user: { avatar: value } }, headers: auth_headers(user), as: :json
+
+        expect(response).to have_http_status(:accepted)
+        expect(user.reload.avatar).to eq(value)
+      end
+    end
+
+    it 'still updates the rest of the account when a stored avatar is not a web URL' do
+      user.update_columns(avatar: 'javascript:alert(1)')
+
+      patch "/api/v1/users/#{user.id}", params: { user: { bio: 'New bio' } }, headers: auth_headers(user), as: :json
+
+      expect(response).to have_http_status(:accepted)
+      expect(user.reload.bio).to eq('New bio')
+    end
   end
 
   describe 'POST /api/v1/users' do
@@ -177,6 +177,13 @@ RSpec.describe 'Users API', type: :request do
 
       expect(response).to have_http_status(:not_acceptable)
       expect(json).to eq('message' => ["Password can't be blank"])
+    end
+
+    it 'responds 406 and creates no user when the avatar is not an http or https URL' do
+      expect { sign_up_with(sign_up.merge(avatar: 'javascript:alert(1)')) }.not_to change(User, :count)
+
+      expect(response).to have_http_status(:not_acceptable)
+      expect(json).to eq('message' => ['Avatar must be an http or https URL'])
     end
 
     it 'RULE-023: accepts a one-character password' do

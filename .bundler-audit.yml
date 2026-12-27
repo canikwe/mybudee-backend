@@ -1,0 +1,5 @@
+---
+ignore:
+  # jwt < 3.3.1 skips the "not before" check when a token's nbf isn't a number.
+  # The API's tokens have no nbf. Remove with the jwt 3 upgrade (#57).
+  - GHSA-gp6v-qjfx-hrxc

@@ -5,6 +5,8 @@ class Reminder < ApplicationRecord
   PERIODS = %w[daily weekly monthly yearly].freeze
   GREGORIAN_REFORM = Date.new(1582, 10, 15)
 
+  validates :start_date, :end_date, presence: true
+
   # Without a positive interval and a known period, #match never moves past
   # the start date and loops forever.
   with_options if: :recurring? do
@@ -29,6 +31,9 @@ class Reminder < ApplicationRecord
   def expired
     today = Date.current
 
+    # Rows saved before end_date was required can lack one.
+    return false if self.end_date.nil?
+
     if self.end_date.to_date < today
       return true
     else
@@ -46,6 +51,7 @@ class Reminder < ApplicationRecord
 
     # Rows saved before the validations above can still have bad settings.
     return false if self.recurring == true && !repeat_settings_valid?
+    return false if self.start_date.nil? || self.end_date.nil?
 
     start = self.start_date.to_date
     today = Date.current
